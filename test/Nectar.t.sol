@@ -241,9 +241,9 @@ contract NectarTest is Test {
         assertEq(c.nectarTerms(M).notice, 7 days);
     }
 
-    // ----------------------------------------------------------- warm slots
+    // ------------------------------------------------- non-zero slot after claim
 
-    function test_slotStaysWarmAfterClaim() public {
+    function test_slotStaysNonZeroAfterClaim() public {
         vm.prank(alice);
         curve.buy{value: 1 ether}(alice, 0, carrier);
         curve.claimNectar(address(0), carrier);
@@ -302,6 +302,30 @@ contract NectarTest is Test {
         assertEq(claimer.claimMany(src, address(0), carrier), expected);
         assertEq(carrier.balance, expected);
         assertEq(address(claimer).balance, 0);
+    }
+
+    function test_bestEffortClaimSkipsAFailingSourceAndSaysSo() public {
+        vm.prank(alice);
+        curve.buy{value: 1 ether}(alice, 0, carrier);
+        NectarClaimer claimer = new NectarClaimer();
+        INectar[] memory src = new INectar[](2);
+        src[0] = INectar(address(new Registry())); // not a Nectar contract: its claim reverts
+        src[1] = curve;
+
+        vm.expectRevert();
+        claimer.claimMany(src, address(0), carrier);
+
+        (uint256[] memory amounts, bool[] memory ok) = claimer.claimManyBestEffort(src, address(0), carrier);
+        assertFalse(ok[0]);
+        assertTrue(ok[1]);
+        assertEq(amounts[0], 0);
+        assertEq(amounts[1], 0.0025 ether - 1);
+        assertEq(carrier.balance, 0.0025 ether - 1);
+    }
+
+    function test_curveRefusesFeeAboveOneHundredPercent() public {
+        vm.expectRevert(NectarCurve.FeeOutOfRange.selector);
+        new NectarCurve("X", "X", creator, 1_000_001, 1 ether, INectar.Terms(0, 0, 0));
     }
 
     // --------------------------------------------------------- curve sanity
