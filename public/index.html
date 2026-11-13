@@ -99,7 +99,7 @@ section{padding:56px 0}
 
 /* board */
 .board{display:flex;flex-direction:column;gap:14px;margin-top:26px}
-.mk{display:grid;grid-template-columns:minmax(0,2.1fr) 1fr 1fr 1fr 1fr;gap:10px 14px;align-items:center;border-radius:44px;padding:16px 26px 16px 16px}
+.mk{display:grid;grid-template-columns:minmax(0,2.1fr) 1fr 1fr 1fr 1fr 1fr;gap:10px 14px;align-items:center;border-radius:44px;padding:16px 26px 16px 16px}
 .mk.head{padding:0 26px 0 16px;color:var(--color-text-secondary);font-size:var(--step--1);font-weight:700}
 .who{display:flex;gap:14px;align-items:center;min-width:0}
 .dot{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-size:1.3rem}
@@ -218,12 +218,13 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   <h2>The board</h2>
   <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a simulated reference market. Neither row is a live on-chain reading.</p>
   <div class="board">
-    <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
+    <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Total market fees</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
 
     <div class="mk clay">
       <div class="who"><div class="dot clay soft blue">Z</div><p>Zora coins<span>Base · eligible Creator/Content Coins, v2.2.0+ base-fee regime</span></p></div>
       <div class="cell num">0.04%<small>buy bounty</small></div>
       <div class="cell num">0.04%<small>sell bounty</small></div>
+      <div class="cell num">1% base<small>eligible regime; excludes app fees</small></div>
       <div class="cell">None posted<small>notice</small></div>
       <div><span class="tag clay soft mint">Documented example · not a live quote</span></div>
     </div>
@@ -232,6 +233,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <div class="who"><div class="dot clay soft pink">F</div><p>Nectar Test Flower<span>Robinhood Chain testnet, our reference curve</span></p></div>
       <div class="cell num">0.25%<small>buy bounty</small></div>
       <div class="cell num">0.05%<small>sell bounty</small></div>
+      <div class="cell num">1%<small>reference curve; no separate LP fee</small></div>
       <div class="cell num">7 days<small>notice</small></div>
       <div><span class="tag clay soft butter">Simulated, not deployed</span></div>
     </div>
@@ -240,6 +242,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   </div>
 </section>
 
+<p class="sub">For v4 markets, disclose the LP fee and hook fee separately. Their nominal sum is not an exact all-in execution quote: fee bases depend on swap direction and exact-input/output mode. Dynamic LP fees need a current quote, never a zero-fee assumption. Gas, price impact and frontend surcharges are additional. No live v4 market is listed here.</p>
 <section id="try">
   <h2>Who gets what on one trade</h2>
   <p class="sub" style="margin-top:14px">Illustrative fee split, excluding gas, price impact and any separate LP fee. The carrier's bounty comes out of that fee, so the trader's price does not change. A carrier may still add its own fee on top; move the last slider to see both cases.</p>
@@ -303,7 +306,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 <section id="built">
   <h2>What is built</h2>
-  <p class="sub" style="margin-top:14px">The supplied v0.2 package reports 40 passing Foundry tests. This hosting review has not rerun them: Foundry is unavailable here. The code is unaudited.</p>
+  <p class="sub" style="margin-top:14px">Contract fixes in <a href="https://github.com/introducingai/nectar/pull/1">PR #1</a> report 50 tests; <a href="https://github.com/introducingai/nectar/actions/runs/43504445929">GitHub CI passed</a> at commit 61ece9f. Both forge and board jobs succeeded. This is PR-branch evidence, not a deployment or audit.</p>
   <div class="built">
     <div class="piece clay mint wide"><span class="tag">Built</span><h3>Interface v0.1</h3><p>Every read now takes a market id, so one contract can hold many markets. One unit remains after a claim to preserve a non-zero storage slot. One call collects from many markets.</p></div>
     <div class="piece clay blue wide"><span class="tag">Built</span><h3>Uniswap v4 hook</h3><p>One hook, any number of pools, each with its own terms. Native-ETH pools only. The hook adds a fee alongside the pool LP fee; its bounty is shared from that hook fee. Existing v3/WETH pools need another integration.</p></div>
