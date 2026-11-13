@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nectar Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one soft lilac table top; every object on it is a lump of clay
+   with its own colour and its own shape. Token names follow the Astryx theme
+   contract so this look can become an Astryx theme when the board moves to React. */
+:root{
+  color-scheme: light;
+  --color-background-body:#ECE6F2;
+  --color-background-card:#F8F4FB;
+  --color-text-primary:#2B2140;
+  --color-text-secondary:#6A5F80;
+  --color-accent:#FF8FB1;      /* petal pink */
+  --clay-blue:#86B8FF;
+  --clay-mint:#8FE0B6;
+  --clay-butter:#FFD468;
+  --clay-orange:#FFA76B;
+  --clay-plum:#3A2D55;
+  --font-display:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-code:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --step--1:.875rem; --step-0:1.0625rem; --step-1:1.375rem; --step-2:1.9rem; --step-3:2.8rem; --step-4:clamp(2.9rem,7.2vw,5.4rem);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-background-body);color:var(--color-text-primary);font-family:var(--font-body);font-size:var(--step-0);line-height:1.5}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--font-display);font-weight:400;line-height:1.02;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:var(--step-4)}
+h2{font-size:var(--step-3)}
+h3{font-size:var(--step-1);font-weight:700;line-height:1.2}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--clay-plum);outline-offset:3px;border-radius:12px}
+.num{font-variant-numeric:tabular-nums}
+
+/* the clay recipe: one colour, lit from the top left, pressed into the table */
+.clay{
+  --c:var(--color-background-card);
+  background:var(--c);
+  box-shadow:
+    inset -9px -11px 18px color-mix(in srgb,var(--c) 72%,#2B2140 28%),
+    inset 9px 11px 18px color-mix(in srgb,var(--c) 50%,#fff 50%),
+    0 22px 30px -14px color-mix(in srgb,var(--c) 45%,#2B2140 55%);
+}
+.clay.soft{box-shadow:
+    inset -5px -6px 10px color-mix(in srgb,var(--c) 80%,#2B2140 20%),
+    inset 5px 6px 10px color-mix(in srgb,var(--c) 50%,#fff 50%),
+    0 12px 18px -10px color-mix(in srgb,var(--c) 45%,#2B2140 55%)}
+.pink{--c:var(--color-accent)} .blue{--c:var(--clay-blue)} .mint{--c:var(--clay-mint)}
+.butter{--c:var(--clay-butter)} .orange{--c:var(--clay-orange)} .plum{--c:var(--clay-plum);color:#F6F0FF}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+.lead{font-size:var(--step-1);max-width:34ch;color:var(--color-text-primary)}
+.sub{color:var(--color-text-secondary);max-width:62ch}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;align-items:center;padding:44px 0 28px}
+.hero .stack{gap:22px}
+.garden{position:relative;height:440px}
+.flower{position:absolute;width:var(--s);height:var(--s);left:var(--x);top:var(--y)}
+.flower i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;
+  transform:rotate(var(--a)) translateY(-62%)}
+.flower b{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;
+  display:grid;place-items:center;font-family:var(--font-display);font-weight:400;text-align:center;line-height:1}
+.flower.big{--s:330px;--x:calc(50% - 150px);--y:36px}
+.flower.big b{font-size:2.5rem}
+.flower.big b small{display:block;font-family:var(--font-body);font-size:.8rem;font-weight:700;margin-top:4px}
+.flower.sm{--s:128px;--x:2%;--y:286px}
+.flower.sm b{font-size:1rem}
+.blob{position:absolute;border-radius:46% 54% 58% 42%/52% 44% 56% 48%}
+.blob.one{width:120px;height:104px;right:1%;top:300px}
+.blob.two{width:64px;height:64px;left:13%;top:54px;border-radius:50%}
+.bee{position:absolute;left:1%;top:150px;width:98px;height:64px}
+.bee .body{position:absolute;inset:14px 0 0 12px;border-radius:50%;overflow:hidden}
+.bee .body::before,.bee .body::after{content:"";position:absolute;top:0;bottom:0;width:13px;background:var(--clay-plum);opacity:.9}
+.bee .body::before{left:30%} .bee .body::after{left:58%}
+.bee .wing{position:absolute;width:38px;height:30px;border-radius:50%;top:0}
+.bee .wing.a{left:30px;transform:rotate(-18deg)} .bee .wing.b{left:52px;transform:rotate(14deg)}
+.trail{position:absolute;left:14%;top:176px;width:22%;height:60px;border-top:5px dotted color-mix(in srgb,var(--clay-plum) 45%,transparent);border-radius:50%;transform:rotate(-6deg)}
+@media (prefers-reduced-motion:no-preference){
+  .flower.big{animation:bob 7s ease-in-out infinite}
+  .bee{animation:bob 3.2s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-9px)}}
+}
+
+/* buttons */
+.btn{font:700 var(--step-0)/1 var(--font-body);border:0;border-radius:999px;padding:16px 26px;cursor:pointer;color:var(--color-text-primary);text-decoration:none;display:inline-block;transition:transform .12s}
+.btn:active{transform:scale(.96) translateY(2px)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* board */
+.board{display:flex;flex-direction:column;gap:14px;margin-top:26px}
+.mk{display:grid;grid-template-columns:minmax(0,2.1fr) 1fr 1fr 1fr 1fr;gap:10px 14px;align-items:center;border-radius:44px;padding:16px 26px 16px 16px}
+.mk.head{padding:0 26px 0 16px;color:var(--color-text-secondary);font-size:var(--step--1);font-weight:700}
+.who{display:flex;gap:14px;align-items:center;min-width:0}
+.dot{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-size:1.3rem}
+.who p{font-weight:700;line-height:1.2}
+.who span{display:block;font-weight:400;font-size:var(--step--1);color:var(--color-text-secondary)}
+.cell{font-size:var(--step-1);font-weight:700}
+.cell small{display:none;font-size:.75rem;font-weight:500;color:var(--color-text-secondary)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;border-radius:999px;padding:6px 12px;line-height:1.2}
+.mk.empty{background:none;border:4px dashed color-mix(in srgb,var(--clay-plum) 28%,transparent);grid-template-columns:1fr;color:var(--color-text-secondary)}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;margin-top:26px}
+.slab{border-radius:40px;padding:28px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{display:flex;justify-content:space-between;font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;border-radius:999px;background:color-mix(in srgb,var(--color-background-body) 70%,#2B2140 12%);box-shadow:inset 3px 4px 7px rgba(43,33,64,.25),inset -3px -4px 6px rgba(255,255,255,.8)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--clay-butter);border:0;box-shadow:inset -4px -5px 8px #d9a93a,inset 4px 5px 8px #fff0bf,0 6px 10px -3px rgba(43,33,64,.5);cursor:grab}
+input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--clay-butter);border:0;box-shadow:inset -4px -5px 8px #d9a93a,inset 4px 5px 8px #fff0bf,0 6px 10px -3px rgba(43,33,64,.5);cursor:grab}
+.seg{display:inline-flex;align-self:flex-start;border-radius:999px;padding:5px;gap:4px;background:color-mix(in srgb,var(--color-background-body) 70%,#2B2140 12%);box-shadow:inset 3px 4px 7px rgba(43,33,64,.22)}
+.seg button{font:700 var(--step--1)/1 var(--font-body);border:0;background:none;color:var(--color-text-secondary);padding:11px 18px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--clay-butter);color:var(--color-text-primary);box-shadow:inset -3px -4px 6px #d9a93a,inset 3px 4px 6px #fff0bf}
+.jars{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.jar{border-radius:34px 34px 46px 46px;padding:20px 16px 22px;text-align:center}
+.jar p{font-size:var(--step--1);font-weight:700}
+.jar strong{display:block;font-family:var(--font-display);font-weight:400;font-size:var(--step-2);line-height:1.1;margin:6px 0 2px;overflow-wrap:anywhere}
+.jar span{font-size:.8rem}
+.note{border-radius:26px;padding:16px 20px;font-size:var(--step--1)}
+
+/* notice */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;margin-top:26px}
+.chart{border-radius:40px;padding:22px 22px 14px}
+.chart svg{display:block;width:100%;height:auto}
+.rules{display:flex;flex-direction:column;gap:12px}
+.rule{border-radius:28px;padding:16px 20px;display:flex;gap:14px;align-items:flex-start}
+.rule .dot{width:40px;height:40px;font-size:1rem}
+
+/* status */
+.built{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:26px}
+.piece{border-radius:36px;padding:22px;display:flex;flex-direction:column;gap:8px;grid-column:span 2}
+.piece.wide{grid-column:span 3}
+.piece p{font-size:var(--step--1)}
+.piece .tag{align-self:flex-start;background:rgba(255,255,255,.55)}
+
+/* interview */
+.qs{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:26px}
+.q{padding:22px 18px 26px;font-size:var(--step--1);display:flex;flex-direction:column;gap:10px}
+.q:nth-child(1){border-radius:38px 38px 60px 38px}
+.q:nth-child(2){border-radius:60px 38px 38px 38px;margin-top:18px}
+.q:nth-child(3){border-radius:38px 60px 38px 38px}
+.q:nth-child(4){border-radius:38px 38px 38px 60px;margin-top:18px}
+.q:nth-child(5){border-radius:50px}
+.q strong{font-family:var(--font-display);font-weight:400;font-size:var(--step-2);line-height:1}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.types div{border-radius:28px;padding:18px 20px;font-size:var(--step--1)}
+
+/* code */
+.code{border-radius:36px;padding:24px;overflow-x:auto}
+pre{margin:0;font-family:var(--font-code);font-size:.82rem;line-height:1.65;white-space:pre;color:#EDE6FB}
+pre .k{color:#FFB3C9} pre .c{color:#A99BC6} pre .t{color:#9FD0FF}
+.cmd{display:flex;gap:12px;align-items:center;justify-content:space-between;border-radius:26px;padding:14px 14px 14px 20px;margin-top:14px}
+.cmd code{font-family:var(--font-code);font-size:.8rem;overflow-x:auto;white-space:nowrap;min-width:0}
+.cmd .btn{padding:11px 18px;font-size:var(--step--1);flex:none}
+footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--step--1)}
+
+@media (max-width:860px){
+  .hero,.calc,.two{grid-template-columns:1fr}
+  .garden{height:400px;order:-1}
+  .built{grid-template-columns:1fr} .piece,.piece.wide{grid-column:auto}
+  .qs{grid-template-columns:1fr 1fr} .q:nth-child(n){margin-top:0}
+  .types{grid-template-columns:1fr}
+  .mk.head{display:none}
+  .mk{grid-template-columns:1fr 1fr;border-radius:34px;padding:16px 18px}
+  .who{grid-column:1/-1}
+  .cell small{display:block}
+}
+@media (max-width:520px){
+  section{padding:40px 0}
+  .jars{grid-template-columns:1fr}
+  .qs{grid-template-columns:1fr}
+  .flower.big{--s:270px;--x:calc(50% - 120px)}
+}
+</style>
+<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style></head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="stack">
+    <h1>Markets post what they pay for flow.</h1>
+    <p class="lead">Nectar is one function any bot, wallet or agent can call to read what a market pays for a trade it brings, before it sends the trade.</p>
+    <div class="row">
+      <a class="btn clay soft butter" href="#board">See the board</a>
+      <a class="btn clay soft" href="#try">Try the numbers</a>
+    </div>
+    <p class="sub">Research prototype · no wallet connection or live market data. Contract deployment has not been verified.</p>
+  </div>
+  <div class="garden" aria-hidden="true">
+    <div class="blob two clay mint"></div>
+    <div class="trail"></div>
+    <div class="bee"><div class="wing a clay soft"></div><div class="wing b clay soft"></div><div class="body clay soft butter"></div></div>
+    <div class="flower big">
+      <i class="clay pink" style="--a:0deg"></i><i class="clay pink" style="--a:60deg"></i><i class="clay pink" style="--a:120deg"></i>
+      <i class="clay pink" style="--a:180deg"></i><i class="clay pink" style="--a:240deg"></i><i class="clay pink" style="--a:300deg"></i>
+      <b class="clay butter"><span>0.25%<small>per buy</small></span></b>
+    </div>
+    <div class="flower sm">
+      <i class="clay blue" style="--a:0deg"></i><i class="clay blue" style="--a:72deg"></i><i class="clay blue" style="--a:144deg"></i>
+      <i class="clay blue" style="--a:216deg"></i><i class="clay blue" style="--a:288deg"></i>
+      <b class="clay soft orange"></b>
+    </div>
+    <div class="blob one clay orange"></div>
+  </div>
+</header>
+
+<section id="board">
+  <h2>The board</h2>
+  <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a simulated reference market. Neither row is a live on-chain reading.</p>
+  <div class="board">
+    <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
+
+    <div class="mk clay">
+      <div class="who"><div class="dot clay soft blue">Z</div><p>Zora coins<span>Base · eligible Creator/Content Coins, v2.2.0+ base-fee regime</span></p></div>
+      <div class="cell num">0.04%<small>buy bounty</small></div>
+      <div class="cell num">0.04%<small>sell bounty</small></div>
+      <div class="cell">None posted<small>notice</small></div>
+      <div><span class="tag clay soft mint">Documented example · not a live quote</span></div>
+    </div>
+
+    <div class="mk clay">
+      <div class="who"><div class="dot clay soft pink">F</div><p>Nectar Test Flower<span>Robinhood Chain testnet, our reference curve</span></p></div>
+      <div class="cell num">0.25%<small>buy bounty</small></div>
+      <div class="cell num">0.05%<small>sell bounty</small></div>
+      <div class="cell num">7 days<small>notice</small></div>
+      <div><span class="tag clay soft butter">Simulated, not deployed</span></div>
+    </div>
+
+    <div class="mk empty"><div>The next row is the first market that posts its own terms. It needs one inherited contract and one line in its fee path.</div></div>
+  </div>
+</section>
+
+<section id="try">
+  <h2>Who gets what on one trade</h2>
+  <p class="sub" style="margin-top:14px">Illustrative fee split, excluding gas, price impact and any separate LP fee. The carrier's bounty comes out of that fee, so the trader's price does not change. A carrier may still add its own fee on top; move the last slider to see both cases.</p>
+  <div class="calc">
+    <div class="slab clay stack" style="gap:22px">
+      <div class="seg" role="group" aria-label="Trade side">
+        <button type="button" id="side-buy" aria-pressed="true">Buy</button>
+        <button type="button" id="side-sell" aria-pressed="false">Sell</button>
+      </div>
+      <div class="field"><label for="size">Trade size <span class="num" id="size-out"></span></label><input type="range" id="size" min="0.1" max="20" step="0.1" value="2"></div>
+      <div class="field"><label for="fee">Market fee <span class="num" id="fee-out"></span></label><input type="range" id="fee" min="0.25" max="2" step="0.05" value="1"></div>
+      <div class="field"><label for="bounty"><span id="bounty-name">Buy bounty</span> <span class="num" id="bounty-out"></span></label><input type="range" id="bounty" min="0" max="1" step="0.01" value="0.25"></div>
+      <div class="field"><label for="extra">Carrier's own fee on top <span class="num" id="extra-out"></span></label><input type="range" id="extra" min="0" max="1" step="0.05" value="0"></div>
+    </div>
+    <div class="stack">
+      <div class="jars">
+        <div class="jar clay blue"><p>Trader pays in fees</p><strong class="num" id="j-trader"></strong><span id="j-trader-pct"></span></div>
+        <div class="jar clay butter"><p>Carrier earns</p><strong class="num" id="j-carrier"></strong><span id="j-carrier-pct"></span></div>
+        <div class="jar clay pink"><p>Creator keeps</p><strong class="num" id="j-creator"></strong><span id="j-creator-pct"></span></div>
+      </div>
+      <div class="note clay soft" id="compare"></div>
+      <div class="note clay soft mint">A trader who names their own second wallet as carrier gets the bounty back as a rebate. That cannot be stopped on-chain, so set the bounty as if every bot will claim it.</div>
+    </div>
+  </div>
+</section>
+
+<section id="notice">
+  <h2>Terms a carrier can plan around</h2>
+  <div class="two">
+    <div class="chart clay">
+      <svg viewBox="0 0 520 250" role="img" aria-label="A launch boost of 0.50 percent that steps down to 0.10 percent after 48 hours">
+        <g font-family="Bricolage Grotesque, sans-serif" font-size="13" fill="#6A5F80">
+          <line x1="60" y1="40" x2="500" y2="40" stroke="#DDD3E8" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+          <line x1="60" y1="168" x2="500" y2="168" stroke="#DDD3E8" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+          <line x1="60" y1="200" x2="500" y2="200" stroke="#CFC3DE" stroke-width="3" stroke-linecap="round"/>
+          <text x="50" y="45" text-anchor="end">0.50%</text>
+          <text x="50" y="173" text-anchor="end">0.10%</text>
+          <text x="50" y="205" text-anchor="end">0</text>
+          <text x="60" y="226">Launch</text>
+          <text x="236" y="226" text-anchor="middle">48 hours</text>
+          <text x="500" y="226" text-anchor="end">Day 7</text>
+        </g>
+        <path d="M80 40 H236 V168 H500" fill="none" stroke="#FF8FB1" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M82 37 H232" fill="none" stroke="#FFC4D5" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="80" cy="40" r="15" fill="#FFD468"/><circle cx="76" cy="36" r="5" fill="#FFF0BF"/>
+        <circle cx="236" cy="168" r="15" fill="#86B8FF"/><circle cx="232" cy="164" r="5" fill="#CFE2FF"/>
+        <g font-family="Bricolage Grotesque, sans-serif" font-size="13" font-weight="700" fill="#2B2140">
+          <text x="102" y="74">Boost posted with</text><text x="102" y="91">a 48 hour notice</text>
+          <text x="258" y="142">Cut announced at launch,</text><text x="258" y="159">lands here on its own</text>
+        </g>
+      </svg>
+    </div>
+    <div class="rules">
+      <div class="rule clay soft"><div class="dot clay soft mint">1</div><p><b>A raise applies at once.</b> Paying carriers more never needs a wait.</p></div>
+      <div class="rule clay soft"><div class="dot clay soft butter">2</div><p><b>A cut waits out the notice.</b> A trade sent one second before the deadline is still paid at the old rate.</p></div>
+      <div class="rule clay soft"><div class="dot clay soft pink">3</div><p><b>Shortening the notice counts as a cut.</b> It cannot be used to rush one through.</p></div>
+      <p class="sub">The chart shows a launch boost built from rules 1 and 2 alone: post 0.50% with a 48 hour notice, then post 0.10% straight away. Tested in the reference code.</p>
+    </div>
+  </div>
+</section>
+
+<section id="built">
+  <h2>What is built</h2>
+  <p class="sub" style="margin-top:14px">The supplied v0.2 package reports 40 passing Foundry tests. This hosting review has not rerun them: Foundry is unavailable here. The code is unaudited.</p>
+  <div class="built">
+    <div class="piece clay mint wide"><span class="tag">Built</span><h3>Interface v0.1</h3><p>Every read now takes a market id, so one contract can hold many markets. One unit remains after a claim to preserve a non-zero storage slot. One call collects from many markets.</p></div>
+    <div class="piece clay blue wide"><span class="tag">Built</span><h3>Uniswap v4 hook</h3><p>One hook, any number of pools, each with its own terms. Native-ETH pools only. The hook adds a fee alongside the pool LP fee; its bounty is shared from that hook fee. Existing v3/WETH pools need another integration.</p></div>
+    <div class="piece clay butter"><span class="tag">Not broadcast here</span><h3>Testnet deploy</h3><p>The script ran end to end on a local chain and in a dry run against Robinhood Chain testnet. Estimated cost about 0.00011 test ETH.</p></div>
+    <div class="piece clay pink"><span class="tag">Ready, calls are yours</span><h3>Carrier interviews</h3><p>Five questions and three kinds of carrier to ask. Two yes answers out of five is the bar to keep going.</p></div>
+    <div class="piece clay orange"><span class="tag">This page</span><h3>The board</h3><p>Static for now. It reads the chain once a market is deployed and an adapter exists.</p></div>
+  </div>
+</section>
+
+<section id="ask">
+  <h2>Five questions for a carrier</h2>
+  <div class="qs">
+    <div class="q clay pink"><strong>1</strong><p>How do you earn on a trade today, and how many of your users would leave for a cheaper app?</p></div>
+    <div class="q clay butter"><strong>2</strong><p>If a market paid you 0.10% to 0.25% of every buy you route, out of its own fee, would you route to it? What is your minimum?</p></div>
+    <div class="q clay mint"><strong>3</strong><p>On those markets, would you lower your own fee, drop it, or keep both?</p></div>
+    <div class="q clay blue"><strong>4</strong><p>What would you need to read on-chain before trusting the terms? A notice period, a history, something else?</p></div>
+    <div class="q clay orange"><strong>5</strong><p>How do you pick where to route now, and how long would one extra read and one extra argument take you to add?</p></div>
+  </div>
+  <div class="types">
+    <div class="clay soft"><b>Trading agents and solver bots.</b> No interface loyalty, and a bounty goes straight to margin.</div>
+    <div class="clay soft"><b>Challenger bots and terminals on Robinhood Chain.</b> A reason to charge nothing where the market pays.</div>
+    <div class="clay soft"><b>Wallet swap tabs and small aggregators.</b> Income without a visible fee on the user.</div>
+  </div>
+</section>
+
+<section id="code">
+  <h2>For builders</h2>
+  <p class="sub" style="margin:14px 0 22px">The whole standard. A single-market contract uses a market id of zero; a v4 hook uses the pool id.</p>
+  <div class="code clay plum"><pre><span class="k">interface</span> <span class="t">INectar</span> {
+    <span class="k">struct</span> <span class="t">Terms</span> { uint24 buyPips; uint24 sellPips; uint32 notice; }   <span class="c">// pips = millionths of trade size</span>
+
+    <span class="k">function</span> nectarToken(bytes32 market)   <span class="k">external view returns</span> (address);          <span class="c">// address(0) = native coin</span>
+    <span class="k">function</span> nectarTerms(bytes32 market)   <span class="k">external view returns</span> (Terms <span class="k">memory</span>);     <span class="c">// in force this block</span>
+    <span class="k">function</span> nectarPending(bytes32 market) <span class="k">external view returns</span> (Terms <span class="k">memory</span> next, uint64 effectiveAt);
+    <span class="k">function</span> nectarOwed(address token, address carrier)  <span class="k">external view returns</span> (uint256);
+    <span class="k">function</span> claimNectar(address token, address carrier) <span class="k">external returns</span> (uint256);   <span class="c">// anyone may call; pays the carrier</span>
+}</pre></div>
+  <div class="cmd clay soft">
+    <code id="cmd">forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.com --account nectar --broadcast</code>
+    <button type="button" class="btn clay soft butter" id="copy">Copy</button>
+  </div>
+  <p class="sub" style="margin-top:14px">Gas figures reported by the original author, not remeasured in this review: a carrier's first ever credit adds about 57,000 gas to a buy. Every credit after that, including the first one after a claim, adds about 7,500.</p>
+</section>
+
+<footer>
+  <p>Zora example checked against developer docs on 13 November 2026. Excludes early-launch dynamic fees, legacy versions and Trend Coins; rewards are paid in ZORA. Testnet figures from a dry run on chain 46630 the same day. Full reasoning is in the <a href="https://github.com/introducingai/nectar/blob/main/docs/PRD-original.md">Nectar Standard PRD</a>.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var side='buy';
+  var eth=function(v){return (v>=1?v.toFixed(3):v.toFixed(4)).replace(/0+$/,'').replace(/\.$/,'')+' ETH'};
+  var pct=function(v){return v.toFixed(2)+'%'};
+  function draw(){
+    var size=+$('size').value, fee=+$('fee').value, extra=+$('extra').value;
+    $('bounty').max=fee;
+    var bounty=Math.min(+$('bounty').value,fee);
+    $('size-out').textContent=size.toFixed(1)+' ETH';
+    $('fee-out').textContent=pct(fee);
+    $('bounty-out').textContent=pct(bounty);
+    $('extra-out').textContent=pct(extra);
+    $('bounty-name').textContent=side==='buy'?'Buy bounty':'Sell bounty';
+    var trader=size*(fee+extra)/100, carrier=size*(bounty+extra)/100, creator=size*(fee-bounty)/100;
+    $('j-trader').textContent=eth(trader);   $('j-trader-pct').textContent=pct(fee+extra)+' of the trade';
+    $('j-carrier').textContent=eth(carrier); $('j-carrier-pct').textContent=pct(bounty+extra)+' of the trade';
+    $('j-creator').textContent=eth(creator); $('j-creator-pct').textContent=pct(fee-bounty)+' of the trade';
+    var today=size*(fee+1)/100;
+    $('compare').textContent = extra===0
+      ? 'In the illustrative 1% terminal-surcharge scenario, the same '+side+' costs the trader '+eth(today)+'. Here it costs '+eth(trader)+' and the carrier is still paid.'
+      : 'The carrier is paid twice here: '+pct(bounty)+' by the market and '+pct(extra)+' by the trader. Nothing in the standard prevents that; a board can show which carriers do it.';
+  }
+  ['size','fee','bounty','extra'].forEach(function(id){$(id).addEventListener('input',draw)});
+  function setSide(s){
+    side=s;
+    $('side-buy').setAttribute('aria-pressed',s==='buy');
+    $('side-sell').setAttribute('aria-pressed',s==='sell');
+    $('bounty').value=s==='buy'?0.25:0.05;
+    draw();
+  }
+  $('side-buy').addEventListener('click',function(){setSide('buy')});
+  $('side-sell').addEventListener('click',function(){setSide('sell')});
+  $('copy').addEventListener('click',function(){
+    var b=this;
+    try{navigator.clipboard.writeText($('cmd').textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)},function(){b.textContent='Select the text to copy'})}
+    catch(e){b.textContent='Select the text to copy'}
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

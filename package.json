@@ -1,0 +1,1 @@
+{"name":"nectar-board","private":true,"version":"0.2.1","scripts":{"check":"node scripts/check.mjs","test":"node --test scripts/board.test.mjs"}}

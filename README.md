@@ -1,0 +1,101 @@
+# Review and hosted board
+
+See [independent review](docs/REVIEW-2026-11-13.md) for findings, primary-source corrections and roadmap. Contracts below are preserved from the v0.2 upload, not audited or independently retested.
+
+Board: public/index.html. Run npm run check and npm test for static-board checks. No server/index.mjs exists; this is not the PumpDeck service.
+
+# Nectar
+
+Posted carrier bounties for onchain markets. A market that implements `INectar`
+publishes what it pays whoever routes a trade to it, and credits that carrier in
+the same transaction. The bounty comes out of the market's own fee, so the
+trader's price is the same with or without a carrier.
+
+Status: v0.2 reference code. Unaudited. Not deployed anywhere.
+
+## Layout
+
+| File | What it is |
+| --- | --- |
+| `src/INectar.sol` | The standard: four reads, one claim, three events. Every read takes a market id |
+| `src/NectarBase.sol` | Drop-in bookkeeping: per-market terms, notice period, accrual, claim |
+| `src/NectarClaimer.sol` | Collects from many Nectar contracts in one call |
+| `src/NectarRouter8021.sol` | Turns an ERC-8021 builder code into a Nectar carrier |
+| `src/lib/Suffix8021.sol` | Reads an ERC-8021 schema 0 suffix from calldata |
+| `src/v4/NectarHook.sol` | Uniswap v4 hook: one hook, many pools, carrier in hookData. ETH-quoted pools only |
+| `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
+| `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
+| `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
+| `test/` | 40 tests: unit, fuzz, invariants, v4 hook |
+
+## Market ids
+
+A single-market contract uses `bytes32(0)`. A v4 hook uses the pool's `PoolId`.
+Balances are kept per token per contract, so one `claimNectar(token, carrier)`
+covers every market inside a hook.
+
+## Adding Nectar to a market
+
+```solidity
+contract MyMarket is NectarBase {
+    function nectarToken(bytes32) external pure returns (address) { return address(0); }
+
+    function setNectar(Terms calldata t) external onlyOwner { _postNectar(bytes32(0), t); }
+
+    function _swap(..., address carrier) internal {
+        uint256 fee = ...;
+        uint256 bounty = _creditNectar(bytes32(0), address(0), carrier, trader, isBuy, notional, fee);
+        _keep(fee - bounty);
+    }
+
+    function _sendNectar(address token, address to, uint256 amount) internal override { ... }
+}
+```
+
+## Reading a market (carrier side)
+
+```solidity
+INectar.Terms memory t = INectar(market).nectarTerms(id);   // buyPips, sellPips, notice
+(INectar.Terms memory next, uint64 at) = INectar(market).nectarPending(id);
+uint256 owed = INectar(market).nectarOwed(token, me);
+INectar(market).claimNectar(token, me);
+```
+
+Pips are millionths of the trade's notional in the quote asset: 2,500 = 0.25%.
+
+On a v4 pool that uses `NectarHook`, name the carrier with
+`hookData = abi.encode(carrier)`.
+
+## Deploy
+
+```
+# Robinhood Chain testnet, chain id 46630
+POOL_MANAGER=0x8366a39cc670b4001a1121b8f6a443a643e40951 \
+forge script script/Deploy.s.sol \
+  --rpc-url https://rpc.testnet.chain.robinhood.com \
+  --private-key $KEY --broadcast
+```
+
+Leave `POOL_MANAGER` unset to skip the hook. Confirm the PoolManager address
+for your chain before use; the one above is Uniswap's listed mainnet address,
+and code exists at it on testnet, but that was not verified further.
+
+## Rules the tests pin down
+
+- Same price with or without a carrier (fuzzed, buy and sell).
+- A raise applies at once; anything that lowers a field waits out the notice.
+- Shortening the notice counts as lowering a field.
+- Bounty never exceeds the fee taken on the trade.
+- Anyone can trigger a claim; funds only go to the carrier.
+- Naming yourself as carrier is a rebate, never a profit (fuzzed round trip).
+- Every wei is accounted for under random trading, claims and term changes.
+- A launch boost steps down on its own with no extra fields.
+- A carrier's slot stays warm after a claim.
+- On v4: per-pool terms, exact-input and exact-output swaps both ways, one claim across pools.
+
+## Run
+
+```
+forge install foundry-rs/forge-std Uniswap/v4-core
+forge test
+```
