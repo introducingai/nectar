@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {Deployers} from "@uniswap/v4-core/test/utils/Deployers.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
+import {CustomRevert} from "@uniswap/v4-core/src/libraries/CustomRevert.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
@@ -148,7 +149,15 @@ contract NectarHookTest is Test, Deployers {
     }
 
     function test_poolWithoutNativeQuoteIsRefused() public {
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CustomRevert.WrappedError.selector,
+                address(hook),
+                IHooks.afterInitialize.selector,
+                abi.encodeWithSelector(NectarHook.QuoteMustBeNative.selector),
+                abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+            )
+        );
         initPool(tokenA, tokenB, IHooks(address(hook)), 3000, SQRT_PRICE_1_1);
     }
 
@@ -241,12 +250,25 @@ contract NectarHookTest is Test, Deployers {
         );
     }
 
+    /// What the PoolManager surfaces when the hook's afterSwap reverts with
+    /// PartialFill. Asserting the whole payload means no other failure
+    /// (slippage, settlement, a different hook error) can satisfy the test.
+    function _wrappedPartialFill() internal view returns (bytes memory) {
+        return abi.encodeWithSelector(
+            CustomRevert.WrappedError.selector,
+            address(hook),
+            IHooks.afterSwap.selector,
+            abi.encodeWithSelector(NectarHook.PartialFill.selector),
+            abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+        );
+    }
+
     function test_partialFillRevertsWhenEthIsTheNamedSide() public {
         // exact-input buy: 0.004 ETH named, limit allows only a fraction
-        vm.expectRevert();
+        vm.expectRevert(_wrappedPartialFill());
         this.limitedExternal(true, -int256(0.004 ether), 0.004 ether);
         // exact-output sell: 0.004 ETH named as output
-        vm.expectRevert();
+        vm.expectRevert(_wrappedPartialFill());
         this.limitedExternal(false, int256(0.004 ether), 0);
         assertEq(address(hook).balance, 0, "no fee kept from a reverted swap");
     }
