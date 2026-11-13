@@ -4,11 +4,15 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {Deployers} from "@uniswap/v4-core/test/utils/Deployers.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
+import {CustomRevert} from "@uniswap/v4-core/src/libraries/CustomRevert.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
+import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
+import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {INectar} from "../src/INectar.sol";
 import {NectarHook} from "../src/v4/NectarHook.sol";
 
@@ -69,7 +73,7 @@ contract NectarHookTest is Test, Deployers {
         swapNativeInput(poolA, true, -int256(amt), _carried(), amt);
         assertEq(address(hook).balance, amt / 100, "fee is 1% of ETH in");
         assertEq(hook.nectarOwed(ETH, carrier), amt * 2_500 / 1e6 - 1);
-        assertEq(hook.creatorOwed(address(this)), amt / 100 - amt * 2_500 / 1e6);
+        assertEq(hook.creatorOwed(PoolId.wrap(idA)), amt / 100 - amt * 2_500 / 1e6);
         _solvent();
     }
 
@@ -94,7 +98,7 @@ contract NectarHookTest is Test, Deployers {
         assertEq(withCarrier.amount0(), without.amount0());
         assertEq(withCarrier.amount1(), without.amount1());
         assertEq(hook.nectarOutstanding(ETH), 0);
-        assertEq(hook.creatorOwed(address(this)), amt / 100, "creator keeps whole fee");
+        assertEq(hook.creatorOwed(PoolId.wrap(idA)), amt / 100, "creator keeps whole fee");
     }
 
     function test_exactOutputSwapsBothWays() public {
@@ -125,7 +129,7 @@ contract NectarHookTest is Test, Deployers {
         uint256 amt = 0.001 ether;
         swapNativeInput(poolA, true, -int256(amt), hex"deadbeef", amt);
         assertEq(hook.nectarOutstanding(ETH), 0);
-        assertEq(hook.creatorOwed(address(this)), amt / 100);
+        assertEq(hook.creatorOwed(PoolId.wrap(idA)), amt / 100);
     }
 
     function test_onlyCreatorPostsAndBountyCappedAtFee() public {
@@ -145,18 +149,179 @@ contract NectarHookTest is Test, Deployers {
     }
 
     function test_poolWithoutNativeQuoteIsRefused() public {
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CustomRevert.WrappedError.selector,
+                address(hook),
+                IHooks.afterInitialize.selector,
+                abi.encodeWithSelector(NectarHook.QuoteMustBeNative.selector),
+                abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+            )
+        );
         initPool(tokenA, tokenB, IHooks(address(hook)), 3000, SQRT_PRICE_1_1);
     }
 
     function test_creatorCollects() public {
         uint256 amt = 0.001 ether;
         swapNativeInput(poolA, true, -int256(amt), _carried(), amt);
-        uint256 owed = hook.creatorOwed(address(this));
+        uint256 owed = hook.creatorOwed(PoolId.wrap(idA));
+        vm.prank(carrier);
+        vm.expectRevert(NectarHook.NotCreator.selector);
+        hook.claimCreator(poolA);
         uint256 before = address(this).balance;
-        hook.claimCreator(address(this));
+        hook.claimCreator(poolA);
         assertEq(address(this).balance - before, owed);
         _solvent();
+    }
+
+    // ------------------------------------------------- review 2026-11-13 fixes
+
+    /// Factory stand-in: initialises a pool, then hands control to the owner.
+    function test_initialiserHandsControlToTheIntendedOwner() public {
+        address owner = makeAddr("owner");
+        // this test contract initialised poolA, so it plays the factory
+        assertEq(hook.creatorOf(PoolId.wrap(idA)), address(this));
+
+        uint256 amt = 0.001 ether;
+        swapNativeInput(poolA, true, -int256(amt), ZERO_BYTES, amt);
+        uint256 accrued = hook.creatorOwed(PoolId.wrap(idA));
+        assertEq(accrued, amt / 100);
+
+        vm.prank(owner);
+        vm.expectRevert(NectarHook.NotOffered.selector);
+        hook.acceptCreator(poolA);
+
+        hook.offerCreator(poolA, owner);
+        assertEq(hook.creatorOf(PoolId.wrap(idA)), address(this), "offer alone must not move control");
+        vm.prank(owner);
+        hook.acceptCreator(poolA);
+        assertEq(hook.creatorOf(PoolId.wrap(idA)), owner);
+        assertEq(hook.pendingCreatorOf(PoolId.wrap(idA)), address(0));
+
+        // the old controller is locked out; terms and unclaimed fees stayed with the pool
+        vm.expectRevert(NectarHook.NotCreator.selector);
+        hook.postNectar(poolA, INectar.Terms(5_000, 500, 7 days));
+        vm.expectRevert(NectarHook.NotCreator.selector);
+        hook.claimCreator(poolA);
+        assertEq(hook.nectarTerms(idA).buyPips, 2_500);
+        vm.prank(owner);
+        assertEq(hook.claimCreator(poolA), accrued);
+        assertEq(owner.balance, accrued);
+        _solvent();
+    }
+
+    function test_nobodyCanAcceptWithoutAnOffer() public {
+        vm.prank(address(0));
+        vm.expectRevert(NectarHook.NotOffered.selector);
+        hook.acceptCreator(poolA);
+        vm.prank(carrier);
+        vm.expectRevert(NectarHook.NotCreator.selector);
+        hook.offerCreator(poolA, carrier);
+    }
+
+    /// The hook fee is paid on top of the pool's LP fee. A hooked pool gives
+    /// the trader exactly what an identical unhooked pool gives for 1% less ETH.
+    function test_hookFeeIsAddedToTheLpFee() public {
+        (PoolKey memory bare,) =
+            initPoolAndAddLiquidityETH(CurrencyLibrary.ADDRESS_ZERO, tokenA, IHooks(address(0)), 3000, SQRT_PRICE_1_1, 1 ether);
+        uint256 amt = 0.001 ether;
+        BalanceDelta hooked = swapNativeInput(poolA, true, -int256(amt), ZERO_BYTES, amt);
+        BalanceDelta plain = swapNativeInput(bare, true, -int256(amt - amt / 100), ZERO_BYTES, amt);
+        assertEq(hooked.amount1(), plain.amount1(), "tokens out");
+        assertEq(-hooked.amount0(), -plain.amount0() + int128(int256(amt / 100)), "ETH in = pool input + hook fee");
+
+        (uint24 hookFee, uint24 lpFee, bool dyn) = hook.feesOf(poolA);
+        assertEq(hookFee, FEE);
+        assertEq(lpFee, 3000);
+        assertFalse(dyn);
+    }
+
+    function _limited(bool zeroForOne, int256 amountSpecified, uint256 value, bytes memory data)
+        internal
+        returns (BalanceDelta)
+    {
+        // a price limit 0.01% away: far too close for these sizes to fill
+        uint160 limit = zeroForOne ? SQRT_PRICE_1_1 - SQRT_PRICE_1_1 / 20_000 : SQRT_PRICE_1_1 + SQRT_PRICE_1_1 / 20_000;
+        return swapRouter.swap{value: value}(
+            poolA,
+            SwapParams({zeroForOne: zeroForOne, amountSpecified: amountSpecified, sqrtPriceLimitX96: limit}),
+            PoolSwapTest.TestSettings({takeClaims: false, settleUsingBurn: false}),
+            data
+        );
+    }
+
+    /// What the PoolManager surfaces when the hook's afterSwap reverts with
+    /// PartialFill. Asserting the whole payload means no other failure
+    /// (slippage, settlement, a different hook error) can satisfy the test.
+    function _wrappedPartialFill() internal view returns (bytes memory) {
+        return abi.encodeWithSelector(
+            CustomRevert.WrappedError.selector,
+            address(hook),
+            IHooks.afterSwap.selector,
+            abi.encodeWithSelector(NectarHook.PartialFill.selector),
+            abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+        );
+    }
+
+    function test_partialFillRevertsWhenEthIsTheNamedSide() public {
+        // exact-input buy: 0.004 ETH named, limit allows only a fraction
+        vm.expectRevert(_wrappedPartialFill());
+        this.limitedExternal(true, -int256(0.004 ether), 0.004 ether);
+        // exact-output sell: 0.004 ETH named as output
+        vm.expectRevert(_wrappedPartialFill());
+        this.limitedExternal(false, int256(0.004 ether), 0);
+        assertEq(address(hook).balance, 0, "no fee kept from a reverted swap");
+    }
+
+    function limitedExternal(bool zeroForOne, int256 amountSpecified, uint256 value) external {
+        _limited(zeroForOne, amountSpecified, value, _carried());
+    }
+
+    function test_partialFillChargesOnlyWhatTradedWhenEthIsTheOtherSide() public {
+        // exact-output buy: ask for far more tokens than the limit allows
+        BalanceDelta d = _limited(true, int256(0.004 ether), 0.01 ether, _carried());
+        assertLt(uint256(uint128(d.amount1())), 0.004 ether, "setup: swap should fill partly");
+        uint256 paid = uint256(uint128(-d.amount0()));
+        uint256 fee = address(hook).balance;
+        uint256 traded = paid - fee;
+        assertEq(fee, traded / 100, "fee follows executed ETH");
+        assertEq(hook.nectarOwed(ETH, carrier), traded * 2_500 / 1e6 - 1);
+        _solvent();
+
+        // exact-input sell: offer far more tokens than the limit allows
+        uint256 before = address(hook).balance;
+        uint256 ethBefore = address(this).balance;
+        d = _limited(false, -int256(0.004 ether), 0, _carried());
+        assertLt(uint256(uint128(-d.amount1())), 0.004 ether, "setup: swap should fill partly");
+        uint256 got = address(this).balance - ethBefore;
+        fee = address(hook).balance - before;
+        assertEq(fee, (got + fee) / 100);
+        _solvent();
+    }
+
+    function test_fullFillStillWorksWithAPriceLimitSet() public {
+        // same limit, a size small enough to fill inside it
+        BalanceDelta d = _limited(true, -int256(0.00001 ether), 0.00001 ether, _carried());
+        assertEq(uint256(uint128(-d.amount0())), 0.00001 ether);
+        _solvent();
+    }
+
+    function test_dirtyAddressWordMeansNoCarrierAndNoRevert() public {
+        uint256 amt = 0.001 ether;
+        bytes memory dirty = abi.encodePacked(bytes12(0x0000000000000000000000ff), carrier);
+        assertEq(dirty.length, 32);
+        swapNativeInput(poolA, true, -int256(amt), dirty, amt);
+        assertEq(hook.nectarOutstanding(ETH), 0);
+        assertEq(hook.creatorOwed(PoolId.wrap(idA)), amt / 100);
+    }
+
+    function test_constructorRefusesBadConfig() public {
+        vm.expectRevert(NectarHook.FeeOutOfRange.selector);
+        new NectarHook(manager, 100_001);
+        vm.expectRevert(NectarHook.FeeOutOfRange.selector);
+        new NectarHook(manager, 0);
+        vm.expectRevert(NectarHook.NoManager.selector);
+        new NectarHook(IPoolManager(makeAddr("not a contract")), 10_000);
     }
 
     function testFuzz_solventUnderRandomSwaps(uint256 seed) public {

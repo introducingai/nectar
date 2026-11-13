@@ -20,8 +20,14 @@ abstract contract NectarBase is INectar {
     mapping(bytes32 market => Book) private _books;
 
     /// Raw balances. After a carrier's first claim one unit stays behind so
-    /// the slot never returns to zero: later credits then cost a warm,
-    /// non-zero write instead of a fresh one.
+    /// the slot never returns to zero. A later credit then changes a non-zero
+    /// value instead of setting a zero one, which costs far less gas. This is
+    /// about the stored value, not about warm or cold access, which is
+    /// per-transaction and unaffected.
+    ///
+    /// Consequence: one unit per (token, carrier) is never paid out, and a
+    /// first credit of exactly one unit cannot be claimed. `nectarOwed`
+    /// reports the claimable amount, which excludes that unit.
     mapping(address token => mapping(address carrier => uint256)) private _owed;
 
     /// Sum of raw balances per token. A market must keep this much liquid.

@@ -57,11 +57,12 @@ interface INectar {
     /// @return effectiveAt Unix time they take over; 0 when nothing is scheduled.
     function nectarPending(bytes32 market) external view returns (Terms memory next, uint64 effectiveAt);
 
-    /// @notice `token` credited to `carrier` across every market in this
-    ///         contract and not yet claimed.
+    /// @notice `token` that `carrier` can claim now, across every market in
+    ///         this contract. An implementation MAY hold back a dust amount
+    ///         (the reference keeps 1 unit per carrier) and MUST exclude it here.
     function nectarOwed(address token, address carrier) external view returns (uint256);
 
-    /// @notice Send `carrier` everything it is owed in `token`. Callable by
+    /// @notice Send `carrier` everything `nectarOwed` reports in `token`. Callable by
     ///         anyone; funds only ever go to `carrier`. Returns 0 when
     ///         nothing is owed.
     function claimNectar(address token, address carrier) external returns (uint256 amount);

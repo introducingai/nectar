@@ -29,7 +29,10 @@ contract Deploy is Script {
     function run() external {
         address registry = vm.envOr("CODE_REGISTRY", address(0));
         address manager = vm.envOr("POOL_MANAGER", address(0));
-        uint24 hookFee = uint24(vm.envOr("HOOK_FEE_PIPS", uint256(10_000)));
+        uint256 hookFeeIn = vm.envOr("HOOK_FEE_PIPS", uint256(10_000));
+        require(hookFeeIn > 0 && hookFeeIn <= 100_000, "HOOK_FEE_PIPS must be 1..100000");
+        uint24 hookFee = uint24(hookFeeIn);
+        require(manager == address(0) || manager.code.length > 0, "POOL_MANAGER has no code on this chain");
 
         vm.startBroadcast();
         (, address deployer,) = vm.readCallers();

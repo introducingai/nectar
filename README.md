@@ -1,6 +1,6 @@
 # Review and hosted board
 
-See [independent review](docs/REVIEW-2026-11-13.md) for findings, primary-source corrections and roadmap. Contracts below are preserved from the v0.2 upload, not audited or independently retested.
+See [independent review](docs/REVIEW-2026-11-13.md) for findings, primary-source corrections and roadmap. Contracts were changed in response to that review; see [the response](docs/REVIEW-RESPONSE-2026-11-13.md). Not audited.
 
 Board: public/index.html. Run npm run check and npm test for static-board checks. No server/index.mjs exists; this is not the PumpDeck service.
 
@@ -8,10 +8,12 @@ Board: public/index.html. Run npm run check and npm test for static-board checks
 
 Posted carrier bounties for onchain markets. A market that implements `INectar`
 publishes what it pays whoever routes a trade to it, and credits that carrier in
-the same transaction. The bounty comes out of the market's own fee, so the
-trader's price is the same with or without a carrier.
+the same transaction. The bounty comes out of the market's own fee, so on a
+given market the trader's price is the same with or without a carrier. That
+says nothing about the market's total fee: the v4 hook charges its fee on top
+of the pool's LP fee.
 
-Status: v0.2 reference code. Unaudited. Not deployed anywhere.
+Status: v0.3 reference code. Unaudited. Not deployed anywhere.
 
 ## Layout
 
@@ -26,7 +28,7 @@ Status: v0.2 reference code. Unaudited. Not deployed anywhere.
 | `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
 | `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
 | `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
-| `test/` | 40 tests: unit, fuzz, invariants, v4 hook |
+| `test/` | 50 tests: unit, fuzz, invariants, v4 hook |
 
 ## Market ids
 
@@ -90,12 +92,13 @@ and code exists at it on testnet, but that was not verified further.
 - Naming yourself as carrier is a rebate, never a profit (fuzzed round trip).
 - Every wei is accounted for under random trading, claims and term changes.
 - A launch boost steps down on its own with no extra fields.
-- A carrier's slot stays warm after a claim.
+- A carrier's balance stays non-zero after a claim, which makes later credits cheaper.
+- On v4: a swap that names ETH fills completely or reverts; control of a pool is handed over in two steps.
 - On v4: per-pool terms, exact-input and exact-output swaps both ways, one claim across pools.
 
 ## Run
 
 ```
-forge install foundry-rs/forge-std Uniswap/v4-core
+git submodule update --init --recursive
 forge test
 ```

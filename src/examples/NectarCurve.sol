@@ -40,6 +40,7 @@ contract NectarCurve is NectarBase {
     error Reentered();
     error SendFailed();
     error ZeroTrade();
+    error FeeOutOfRange();
 
     modifier lock() {
         if (_lock != 1) revert Reentered();
@@ -56,6 +57,7 @@ contract NectarCurve is NectarBase {
         uint256 virtualEth_,
         Terms memory terms
     ) {
+        if (feePips_ > PIPS) revert FeeOutOfRange();
         name = name_;
         symbol = symbol_;
         creator = creator_;

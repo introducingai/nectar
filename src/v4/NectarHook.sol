@@ -9,32 +9,68 @@ import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary, toBeforeSwapDelta} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
+import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
 import {NectarBase} from "../NectarBase.sol";
 
 /// @title NectarHook: Nectar for Uniswap v4 pools
 /// @notice One hook serves every pool created with it. Each pool is a Nectar
-///         market named by its PoolId. The hook charges one fee on the ETH
-///         side of every swap; the carrier's bounty comes out of that fee and
-///         the pool's creator keeps the rest.
-/// @dev    v0.2 scope: pools whose currency0 is native ETH. ETH is the quote
-///         asset, so ETH in is a buy and ETH out is a sell.
+///         market named by its PoolId. The hook charges its own fee on the ETH
+///         side of every swap; the carrier's bounty comes out of that hook fee
+///         and the pool's creator keeps the rest.
+///
+///         The hook fee is IN ADDITION to the pool's LP fee. A trader on a
+///         hooked pool pays both. What Nectar guarantees is narrower: on a
+///         given pool the trader's price is identical with and without a
+///         carrier. `feesOf` reports both fees so a directory can show the
+///         total.
+///
+/// @dev    Scope: pools whose currency0 is native ETH. ETH is the quote asset,
+///         so ETH in is a buy and ETH out is a sell.
+///
+///         Charging rule. The fee is `feePips` of:
+///           - the ETH amount the swap names, when ETH is the specified side
+///             (exact-input buy, exact-output sell). Such a swap must fill
+///             completely or it reverts with PartialFill, so the fee is never
+///             taken on ETH that did not trade;
+///           - the ETH the pool actually moved, when ETH is the unspecified
+///             side (exact-output buy, exact-input sell). Partial fills are
+///             fine here: the fee follows the executed amount.
+///
+///         Control. Whoever calls PoolManager.initialize becomes the pool's
+///         creator. If that is a factory or router, it holds control until it
+///         calls `offerCreator` and the intended owner calls `acceptCreator`.
+///         Initialise only through an address that can make that call. Fees
+///         are kept per pool, so a handover carries the unclaimed balance.
+///
 ///         The carrier is named with `hookData = abi.encode(address carrier)`,
-///         the encoding Zora's coin hook uses for its trade referrer.
+///         the encoding Zora's coin hook uses for its trade referrer. Any
+///         other hookData, including a 32-byte word that is not a clean
+///         address, means "no carrier"; it never reverts the swap.
+///
 ///         The hook's address must carry the flags: afterInitialize,
 ///         beforeSwap, afterSwap, beforeSwapReturnDelta, afterSwapReturnDelta.
 contract NectarHook is NectarBase, IHooks {
     using PoolIdLibrary for PoolKey;
+    using SafeCast for uint256;
+
+    /// Upper bound on the hook fee: 10% of the ETH notional.
+    uint24 public constant MAX_FEE_PIPS = 100_000;
 
     IPoolManager public immutable manager;
-    /// Fee on every swap, in pips of the ETH notional.
+    /// Hook fee on every swap, in pips of the ETH notional. Added to the LP fee.
     uint24 public immutable feePips;
 
-    /// Whoever initialised the pool. Posts its terms and collects its fees.
+    /// Posts the pool's terms and collects its share of the hook fee.
     mapping(PoolId => address) public creatorOf;
-    mapping(address creator => uint256) public creatorOwed;
+    /// Address the creator has offered control to; must accept to take over.
+    mapping(PoolId => address) public pendingCreatorOf;
+    /// Hook fees, net of bounties, waiting for the pool's creator.
+    mapping(PoolId => uint256) public creatorOwed;
     uint256 public creatorOutstanding;
 
     event CreatorSet(PoolId indexed id, address indexed creator);
+    event CreatorOffered(PoolId indexed id, address indexed to);
 
     error NotManager();
     error NotCreator();
@@ -42,6 +78,11 @@ contract NectarHook is NectarBase, IHooks {
     error BountyAboveFee();
     error HookNotImplemented();
     error SendFailed();
+    error FeeOutOfRange();
+    error NoManager();
+    error NotOffered();
+    /// A swap with ETH as the specified side did not fill completely.
+    error PartialFill();
 
     modifier onlyManager() {
         if (msg.sender != address(manager)) revert NotManager();
@@ -49,6 +90,8 @@ contract NectarHook is NectarBase, IHooks {
     }
 
     constructor(IPoolManager manager_, uint24 feePips_) {
+        if (address(manager_).code.length == 0) revert NoManager();
+        if (feePips_ == 0 || feePips_ > MAX_FEE_PIPS) revert FeeOutOfRange();
         manager = manager_;
         feePips = feePips_;
     }
@@ -69,11 +112,46 @@ contract NectarHook is NectarBase, IHooks {
         _postNectar(PoolId.unwrap(id), terms);
     }
 
-    function claimCreator(address creator) external returns (uint256 amount) {
-        amount = creatorOwed[creator];
-        creatorOwed[creator] = 0;
+    /// @notice The creator collects the pool's hook fees, net of bounties.
+    function claimCreator(PoolKey calldata key) external returns (uint256 amount) {
+        PoolId id = key.toId();
+        if (msg.sender != creatorOf[id]) revert NotCreator();
+        amount = creatorOwed[id];
+        creatorOwed[id] = 0;
         creatorOutstanding -= amount;
-        _send(creator, amount);
+        _send(msg.sender, amount);
+    }
+
+    /// @notice Step 1 of a handover: the creator names who should take over.
+    ///         Offering address(0) withdraws an offer.
+    function offerCreator(PoolKey calldata key, address to) external {
+        PoolId id = key.toId();
+        if (msg.sender != creatorOf[id]) revert NotCreator();
+        pendingCreatorOf[id] = to;
+        emit CreatorOffered(id, to);
+    }
+
+    /// @notice Step 2: the named address accepts. Posted terms and unclaimed
+    ///         fees stay with the pool.
+    function acceptCreator(PoolKey calldata key) external {
+        PoolId id = key.toId();
+        if (msg.sender != pendingCreatorOf[id] || msg.sender == address(0)) revert NotOffered();
+        creatorOf[id] = msg.sender;
+        pendingCreatorOf[id] = address(0);
+        emit CreatorSet(id, msg.sender);
+    }
+
+    /// @notice Both fees a trader pays on this pool, so a directory can show the total.
+    /// @return hookFeePips     This hook's fee on the ETH notional.
+    /// @return lpFeePips       The pool's static LP fee; 0 when the fee is dynamic.
+    /// @return lpFeeIsDynamic  True when the LP fee is set per swap by a hook.
+    function feesOf(PoolKey calldata key)
+        external
+        view
+        returns (uint24 hookFeePips, uint24 lpFeePips, bool lpFeeIsDynamic)
+    {
+        lpFeeIsDynamic = LPFeeLibrary.isDynamicFee(key.fee);
+        return (feePips, lpFeeIsDynamic ? 0 : key.fee, lpFeeIsDynamic);
     }
 
     function _sendNectar(address, address to, uint256 amount) internal override {
@@ -107,7 +185,7 @@ contract NectarHook is NectarBase, IHooks {
         uint256 notional =
             params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
         uint256 fee = _charge(key, sender, params.zeroForOne, notional, hookData);
-        return (IHooks.beforeSwap.selector, toBeforeSwapDelta(int128(int256(fee)), 0), 0);
+        return (IHooks.beforeSwap.selector, toBeforeSwapDelta(fee.toInt128(), 0), 0);
     }
 
     /// Otherwise ETH is the unspecified currency. Take the fee from the result.
@@ -119,12 +197,22 @@ contract NectarHook is NectarBase, IHooks {
         bytes calldata hookData
     ) external onlyManager returns (bytes4, int128) {
         bool ethSpecified = params.zeroForOne == (params.amountSpecified < 0);
-        if (ethSpecified) return (IHooks.afterSwap.selector, 0);
+        if (ethSpecified) {
+            // The fee was taken in beforeSwap on the amount the swap named.
+            // Hold the pool to that amount: what it moved must equal the
+            // request adjusted by the fee, or the fee was charged on ETH that
+            // never traded.
+            uint256 named =
+                params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
+            int256 expected = params.amountSpecified + int256(named * feePips / PIPS);
+            if (int256(delta.amount0()) != expected) revert PartialFill();
+            return (IHooks.afterSwap.selector, 0);
+        }
 
         int128 eth = delta.amount0();
         uint256 notional = uint256(uint128(eth < 0 ? -eth : eth));
         uint256 fee = _charge(key, sender, params.zeroForOne, notional, hookData);
-        return (IHooks.afterSwap.selector, int128(int256(fee)));
+        return (IHooks.afterSwap.selector, fee.toInt128());
     }
 
     function _charge(PoolKey calldata key, address trader, bool buy, uint256 notional, bytes calldata hookData)
@@ -136,10 +224,20 @@ contract NectarHook is NectarBase, IHooks {
         manager.take(key.currency0, address(this), fee);
 
         PoolId id = key.toId();
-        address carrier = hookData.length == 32 ? abi.decode(hookData, (address)) : address(0);
-        uint256 bounty = _creditNectar(PoolId.unwrap(id), address(0), carrier, trader, buy, notional, fee);
-        creatorOwed[creatorOf[id]] += fee - bounty;
+        uint256 bounty =
+            _creditNectar(PoolId.unwrap(id), address(0), _carrierIn(hookData), trader, buy, notional, fee);
+        creatorOwed[id] += fee - bounty;
         creatorOutstanding += fee - bounty;
+    }
+
+    /// @dev A carrier is exactly one ABI-encoded address. Anything else,
+    ///      including a 32-byte word with bits set above the address, is
+    ///      treated as no carrier so that bad attribution cannot block a swap.
+    function _carrierIn(bytes calldata hookData) private pure returns (address) {
+        if (hookData.length != 32) return address(0);
+        uint256 word = uint256(bytes32(hookData));
+        if (word >> 160 != 0) return address(0);
+        return address(uint160(word));
     }
 
     function _send(address to, uint256 amount) private {
