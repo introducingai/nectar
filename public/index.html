@@ -182,7 +182,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   .flower.big{--s:270px;--x:calc(50% - 120px)}
 }
 </style>
-<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style></head>
+<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style><style>#live input{display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0 20px;border-radius:12px;border:1px solid #84728c;font:inherit}#live-results{overflow-wrap:anywhere}</style></head>
 <body>
 <div class="wrap">
 
@@ -194,7 +194,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <a class="btn clay soft butter" href="#board">See the board</a>
       <a class="btn clay soft" href="#try">Try the numbers</a>
     </div>
-    <p class="sub">Research prototype · no wallet connection or live market data. Contract deployment has not been verified.</p>
+    <p class="sub">Research prototype · deployed testnet curve with optional live reads. No trading or signing on this page.</p>
   </div>
   <div class="garden" aria-hidden="true">
     <div class="blob two clay mint"></div>
@@ -214,9 +214,28 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   </div>
 </header>
 
+<section id="live">
+<h2>Your testnet market</h2>
+<p class="sub">Deployed reference curve · Robinhood Chain Testnet 46630. Read-only: no wallet connection, signatures or transactions.</p>
+<p><a href="https://explorer.testnet.chain.robinhood.com/address/0x76c0ff0b2bc0c14fb8a67f8e2c5f26856418ce76">View deployed curve</a> · <a href="https://github.com/introducingai/nectar/blob/main/docs/ROUTER-TEST.md">Builder-code test guide</a></p>
+<div class="slab clay mint">
+<label for="rpc-url">Alchemy testnet RPC URL (kept only in this page’s memory)</label>
+<input id="rpc-url" type="password" autocomplete="off" spellcheck="false" placeholder="https://…">
+<label for="carrier-address">Carrier public address</label>
+<input id="carrier-address" value="0x05E09b56eC91620f9bAB354C573712e446F8eB11" spellcheck="false">
+<p class="sub">Reads go directly from your browser to your RPC provider. The URL is not saved or sent to our server. Refresh manually; this page does not poll.</p>
+<button id="refresh-live" class="btn clay butter">Read testnet</button>
+<button id="clear-rpc" class="btn clay soft">Clear endpoint</button>
+<p id="live-status" role="status">No live data loaded.</p>
+<div id="live-results"></div>
+</div>
+<p class="sub">Completed manual test: buy → carrier claim → sell → carrier claim → creator claim. Supplied terminal receipts reconcile at block 153312827. This historical evidence is separate from the live reads above. Hook and builder-code routing remain untested on testnet.</p>
+<p><a href="https://explorer.testnet.chain.robinhood.com/tx/0xf7debb8ec30a9ba404d26f4378ff88bc66c85ce3c3d2db0f764f91859e280b72">Buy receipt</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0x7e50e42a322c247ee912d6bc0aa42c9b43e261acd658be19d82ad942e0357103">Sell receipt</a></p>
+</section>
+
 <section id="board">
   <h2>The board</h2>
-  <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a simulated reference market. Neither row is a live on-chain reading.</p>
+  <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a deployed testnet reference market. Neither row is a live on-chain reading.</p>
   <div class="board">
     <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Total market fees</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
 
@@ -235,7 +254,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <div class="cell num">0.05%<small>sell bounty</small></div>
       <div class="cell num">1%<small>reference curve; no separate LP fee</small></div>
       <div class="cell num">7 days<small>notice</small></div>
-      <div><span class="tag clay soft butter">Simulated, not deployed</span></div>
+      <div><span class="tag clay soft butter">Testnet deployed · read above</span></div>
     </div>
 
     <div class="mk empty"><div>The next row is the first market that posts its own terms. It needs one inherited contract and one line in its fee path.</div></div>
@@ -398,5 +417,6 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   draw();
 })();
 </script>
+<script type="module" src="./live.mjs"></script>
 </body>
 </html>
