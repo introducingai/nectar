@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.2.1",
   "scripts": {
-    "check": "node scripts/check.mjs && node --check public/live.mjs",
+    "check": "node scripts/check.mjs && node --check public/live.mjs && node --check public/theme.js",
     "test": "node --test scripts/*.test.mjs",
     "build": "node scripts/build.mjs"
   }

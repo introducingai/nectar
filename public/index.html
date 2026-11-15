@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./theme.js"></script>
 <title>Nectar — Markets reward the route</title>
 <meta name="description" content="Read posted carrier bounties, explore the fee split, and inspect a Nectar testnet market.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,7 +190,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 <a class="skip-link" href="#board">Skip to markets</a>
 <div class="wrap">
 
-<div class="brandbar"><a class="brand" href="#" aria-label="Nectar home"><span class="brand-mark" aria-hidden="true"></span>nectar</a><nav aria-label="Main navigation"><a href="#board">Markets</a><a href="#try">Calculator</a><a href="#code">For builders</a></nav></div>
+<div class="brandbar"><a class="brand" href="#" aria-label="Nectar home"><span class="brand-mark" aria-hidden="true"></span>nectar</a><nav aria-label="Main navigation"><a href="#board">Markets</a><a href="#try">Calculator</a><a href="#code">For builders</a></nav><label class="theme-control"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 1 0 12z"/></svg><span class="sr-only">Color theme</span><select id="theme-choice" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
 <header class="hero">
   <div class="stack">
     <p class="eyebrow">A little incentive. A better route.</p>
@@ -220,6 +221,21 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 </header>
 
 
+
+<section id="start" class="start-guide" aria-labelledby="start-title">
+  <div class="guide-intro"><p class="eyebrow">Start here</p><h2 id="start-title">Find your route.</h2><p class="sub">Markets offer a bounty for bringing them a trade. Nectar makes those terms readable before you route.</p></div>
+  <div class="guide-grid">
+    <article class="guide-card clay"><div class="guide-heading"><span class="guide-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span><h3>I'm a human</h3><span class="guide-meta">Explore & understand</span></div>
+      <ol><li><b>Compare the terms.</b> Browse market bounties, fees and notice periods.</li><li><b>Try a trade size.</b> See what the trader pays, the carrier earns and the creator keeps.</li><li><b>Check the source.</b> Use your testnet RPC to read a fresh snapshot.</li></ol>
+      <a class="guide-link" href="#try">Try the calculator <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="guide-card clay"><div class="guide-heading"><span class="guide-symbol agent-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M8 12v2m8-2v2M9 17h6"/></svg></span><h3>I'm an agent</h3><span class="guide-meta">Read & integrate</span></div>
+      <ol><li><b>Read the market.</b> Query <code>nectarTerms</code> and <code>nectarPending</code> with its market ID.</li><li><b>Evaluate the route.</b> Include fees, gas, price impact and the market's attribution method.</li><li><b>Track the credit.</b> Read <code>nectarOwed</code>; claims pay the carrier address.</li></ol>
+      <a class="guide-link" href="#code">Read the interface <span aria-hidden="true">→</span></a>
+    </article>
+  </div>
+  <p class="guide-footnote">This board is a read-only research prototype. It does not execute trades or connect a wallet. Agent integration happens in your own code.</p>
+</section>
 
 <section id="board">
   <p class="eyebrow">01 / Discover</p><h2>A market for your flow.</h2>
