@@ -239,7 +239,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 <section id="board">
   <p class="eyebrow">01 / Discover</p><h2>A market for your flow.</h2>
-  <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a deployed testnet reference market. Neither row is a live on-chain reading.</p>
+  <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and two deployed testnet markets. These rows show reference terms; use Inspect for current on-chain readings.</p>
   <div class="board">
     <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Total market fees</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
 
@@ -261,11 +261,19 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <div><span class="tag clay soft butter">Testnet deployed · inspect below</span></div>
     </div>
 
+    <div class="mk clay">
+      <div class="who"><div class="dot clay soft blue">V4</div><p>Nectar v4 rehearsal<span>Robinhood testnet · native ETH / TEST · disposable test liquidity</span></p></div>
+      <div class="cell num">0.25%<small>buy bounty at deployment</small></div>
+      <div class="cell num">0.05%<small>sell bounty at deployment</small></div>
+      <div class="cell num">1% + 0.3%<small>hook + LP; 1.3% nominal sum</small></div>
+      <div class="cell num">7 days<small>notice at deployment</small></div>
+      <div><a class="tag clay soft mint" href="#live">Test-only · read current terms below</a></div>
+    </div>
     <div class="mk empty"><div>The next row is the first market that posts its own terms. It needs one inherited contract and one line in its fee path.</div></div>
   </div>
 </section>
 
-<p class="sub">For v4 markets, disclose the LP fee and hook fee separately. Their nominal sum is not an exact all-in execution quote: fee bases depend on swap direction and exact-input/output mode. Dynamic LP fees need a current quote, never a zero-fee assumption. Gas, price impact and frontend surcharges are additional. No live v4 market is listed here.</p>
+<p class="sub">For v4 markets, disclose the LP fee and hook fee separately. Their nominal sum is not an exact all-in execution quote: fee bases depend on swap direction and exact-input/output mode. Dynamic LP fees need a current quote, never a zero-fee assumption. Gas, price impact and frontend surcharges are additional. The v4 row shows deployment terms; use Inspect for a fresh on-chain snapshot.</p>
 <section id="try">
   <p class="eyebrow">02 / Explore</p><h2>Every trade. Every share.</h2>
   <p class="sub" style="margin-top:14px">Illustrative fee split, excluding gas, price impact and any separate LP fee. The carrier's bounty comes out of that fee, so the trader's price does not change. A carrier may still add its own fee on top; move the last slider to see both cases.</p>
@@ -296,9 +304,12 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 <section id="live">
 <p class="eyebrow">03 / Inspect</p><h2>Read the real numbers.</h2>
-<p class="sub">Deployed reference curve · Robinhood Chain Testnet 46630. Read-only: no wallet connection, signatures or transactions.</p>
+<p class="sub">Deployed curve and v4 rehearsal · Robinhood Chain Testnet 46630. Read-only: no wallet connection, signatures or transactions.</p>
 <p><a href="https://explorer.testnet.chain.robinhood.com/address/0x76c0ff0b2bc0c14fb8a67f8e2c5f26856418ce76">View deployed curve</a> · <a href="https://github.com/introducingai/nectar/blob/main/docs/ROUTER-TEST.md">Builder-code test guide</a></p>
 <div class="slab clay mint live-panel" data-state="idle">
+<label for="market-select">Market</label>
+<select id="market-select" class="btn clay soft"><option value="curve">Reference curve</option><option value="hook" selected>v4 native ETH / TEST · test-only pool</option></select>
+<p class="sub">The v4 pool uses a dedicated test PoolManager and disposable liquidity. Carrier balances and accounting cover the entire hook; creator claimable is shown for this pool separately.</p>
 <label for="rpc-url">Alchemy testnet RPC URL (kept only in this page’s memory)</label>
 <input id="rpc-url" aria-describedby="rpc-help" type="password" autocomplete="off" spellcheck="false" placeholder="https://…">
 <label for="carrier-address">Carrier public address</label>
@@ -309,7 +320,8 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 <div class="live-feedback"><span class="state-dot" aria-hidden="true"></span><p id="live-status" role="status" aria-live="polite">Ready when you are. Add an endpoint to read this market.</p></div>
 <div id="live-results" aria-label="Market snapshot"></div>
 </div>
-<p class="sub">Completed manual test: buy → carrier claim → sell → carrier claim → creator claim. Supplied terminal receipts reconcile at block 153312827. This historical evidence is separate from the live reads above. Hook and builder-code routing remain untested on testnet.</p>
+<p class="sub">Completed manual test: buy → carrier claim → sell → carrier claim → creator claim. Supplied terminal receipts reconcile at block 153312827. This historical evidence is separate from the live reads above. Builder-code curve buy, sell and claims also passed in supplied terminal results. The v4 rehearsal completed 15 successful transactions; the supplied readback at block 153798291 showed 84,649,680,143 wei held, 84,649,680,142 wei creator liabilities, and 1 wei retained carrier dust. These are historical user-supplied results, not a current RPC reading.</p>
+<p><a href="https://explorer.testnet.chain.robinhood.com/address/0x3dB4388C5eFc84fd2Ab3d9C570F168966a7bd0CC">Deployed v4 hook</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0xee7d4289c1287ad01b2c391561f571171e1c011b3ba9249b722fbdec1ccb5261">v4 carrier claim receipt</a></p>
 <p><a href="https://explorer.testnet.chain.robinhood.com/tx/0xf7debb8ec30a9ba404d26f4378ff88bc66c85ce3c3d2db0f764f91859e280b72">Buy receipt</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0x7e50e42a322c247ee912d6bc0aa42c9b43e261acd658be19d82ad942e0357103">Sell receipt</a></p>
 </section>
 

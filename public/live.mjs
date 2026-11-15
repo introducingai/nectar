@@ -17,6 +17,25 @@ export async function snapshot(rpc,carrier){
  if(age>300||age < -60)throw Error('RPC returned a stale or future block. Try another endpoint.');
  return {block:BigInt(block).toString(),terms,pending,fee:fee[0],reserve:reserve[0],creator:creator[0],owed:owed[0],outstanding:outstanding[0],held,carrierBalance,balanced:held===reserve[0]+creator[0]+outstanding[0]};
 }
+export const HOOK='0x3db4388c5efc84fd2ab3d9c570f168966a7bd0cc';
+export const MANAGER='0xdec0730e21fd0a15b723e1d404271f0c520fe4a9';
+export const MARKET='7718254436231043d961435f8bb1e622c5157c93c08fb1d2934a8efa403dd1e0';
+const POOL_KEY=ZERO+word('0x4a71693f45b6a206389e0e847002f4ecfac6ccc5')+(3000).toString(16).padStart(64,'0')+(60).toString(16).padStart(64,'0')+word(HOOK);
+export async function hookSnapshot(rpc,carrier){
+ const addr=word(carrier);
+ if(BigInt(await rpc('eth_chainId',[]))!==46630n)throw Error('Wrong network. Select Robinhood Chain Testnet (46630).');
+ const block=await rpc('eth_blockNumber',[]);
+ for(const at of [HOOK,MANAGER])if(await rpc('eth_getCode',[at,block])==='0x')throw Error('Missing hook or test manager code.');
+ const call=(selector,args,n)=>rpc('eth_call',[{to:HOOK,data:'0x'+selector+args},block]).then(s=>decode(s,n));
+ const [terms,pending,fees,poolCreator,creator,owed,outstanding,held,carrierBalance,manager]=await Promise.all([
+ call('d125105a',MARKET,3),call('ef1f600f',MARKET,4),call('7b284c1d',POOL_KEY,3),call('c4db327c',MARKET,1),call('3427bad9','',1),call('86e59fa6',ZERO+addr,1),call('b251a1ea',ZERO,1),rpc('eth_getBalance',[HOOK,block]).then(BigInt),rpc('eth_getBalance',[carrier,block]).then(BigInt),call('481c6a75','',1)]);
+ if(manager[0]!==BigInt(MANAGER))throw Error('Hook manager does not match this rehearsal.');
+ if(fees[2]!==0n)throw Error('Unexpected dynamic LP fee for this test pool.');
+ const header=await rpc('eth_getBlockByNumber',[block,false]);
+ const age=Math.floor(Date.now()/1000)-Number(BigInt(header.timestamp));
+ if(age>300||age < -60)throw Error('RPC returned a stale or future block. Try another endpoint.');
+ return {kind:'hook',block:BigInt(block).toString(),terms,pending,fee:fees[0],lpFee:fees[1],poolCreator:poolCreator[0],creator:creator[0],reserve:0n,owed:owed[0],outstanding:outstanding[0],held,carrierBalance,balanced:held===creator[0]+outstanding[0]};
+}
 // Invalidating an in-flight read prevents cleared or edited input from resurrecting data.
 export function createReadSession(){
  let controller;
@@ -29,7 +48,7 @@ if(typeof document!=='undefined'){
  const state=(name,text)=>{panel.dataset.state=name;$('live-status').textContent=text;};
  const resetBusy=()=>{clearTimeout(progressTimer);$('refresh-live').disabled=false;$('refresh-live').textContent='Read testnet';$('live-results').setAttribute('aria-busy','false');};
  const invalidate=()=>{session.cancel();clearTimeout(staleTimer);resetBusy();hasSnapshot=false;$('live-results').replaceChildren();state('idle','Inputs changed. Read again for a matching snapshot.');};
- $('rpc-url').addEventListener('input',invalidate);$('carrier-address').addEventListener('input',invalidate);
+ $('rpc-url').addEventListener('input',invalidate);$('carrier-address').addEventListener('input',invalidate);$('market-select').addEventListener('change',invalidate);
 
  $('refresh-live').onclick=async()=>{
   const request=session.begin();clearTimeout(staleTimer);
@@ -45,10 +64,10 @@ if(typeof document!=='undefined'){
     if(!r.ok)throw Error('RPC request failed. Check endpoint access or rate limits.');
     const j=await r.json();if(j.error||j.result===undefined)throw Error('RPC could not complete a read.');return j.result;
    };
-   const s=await snapshot(rpc,$('carrier-address').value.trim());
+   const s=await ($('market-select').value==='hook'?hookSnapshot:snapshot)(rpc,$('carrier-address').value.trim());
    if(!session.current(request))return;
    $('live-results').replaceChildren();hasSnapshot=true;
-   const entries=[['Buy bounty',Number(s.terms[0])/10000+'%'],['Sell bounty',Number(s.terms[1])/10000+'%'],['Market fee',Number(s.fee)/10000+'%'],['Notice',s.terms[2]+' seconds'],['Pending change',s.pending[3]===0n?'None':Number(s.pending[0])/10000+'% buy / '+Number(s.pending[1])/10000+'% sell; notice '+s.pending[2]+'s; effective '+new Date(Number(s.pending[3])*1000).toISOString()],['Carrier claimable',eth(s.owed)+' ETH'],['Carrier wallet',eth(s.carrierBalance)+' ETH'],['Creator claimable',eth(s.creator)+' ETH'],['Trading reserve',eth(s.reserve)+' ETH'],['Contract balance',eth(s.held)+' ETH'],['Carrier liabilities incl. dust',s.outstanding+' wei'],['Accounting',s.balanced?'Exact match':'Difference: '+(s.held-s.reserve-s.creator-s.outstanding)+' wei']];
+   const entries=[['Buy bounty',Number(s.terms[0])/10000+'%'],['Sell bounty',Number(s.terms[1])/10000+'%'],...(s.kind==='hook'?[['Hook fee',Number(s.fee)/10000+'%'],['LP fee',Number(s.lpFee)/10000+'%'],['Combined posted rates',Number(s.fee+s.lpFee)/10000+'% (effective charge depends on direction and rounding)']]:[['Market fee',Number(s.fee)/10000+'%']]),['Notice',s.terms[2]+' seconds'],['Pending change',s.pending[3]===0n?'None':Number(s.pending[0])/10000+'% buy / '+Number(s.pending[1])/10000+'% sell; notice '+s.pending[2]+'s; effective '+new Date(Number(s.pending[3])*1000).toISOString()],['Carrier claimable',eth(s.owed)+' ETH'],['Carrier wallet',eth(s.carrierBalance)+' ETH'],...(s.kind==='hook'?[['Pool creator claimable',eth(s.poolCreator)+' ETH'],['All-pool creator liabilities',eth(s.creator)+' ETH'],['Liquidity custody','Held by the test PoolManager; excluded from hook fee accounting']]:[['Creator claimable',eth(s.creator)+' ETH'],['Trading reserve',eth(s.reserve)+' ETH']]),[s.kind==='hook'?'Hook balance':'Contract balance',eth(s.held)+' ETH'],['Carrier liabilities incl. dust',s.outstanding+' wei'],['Accounting',s.balanced?'Exact match':'Difference: '+(s.held-s.reserve-s.creator-s.outstanding)+' wei']];
    for(const [label,value]of entries){const p=document.createElement('p');const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(value));$('live-results').append(p);}
    const stamp='Block '+s.block+' · '+new Date().toLocaleTimeString();
    state('success',stamp+' · Snapshot captured. Refresh for current values.');
