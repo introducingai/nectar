@@ -15,3 +15,10 @@ test('consistent block and liability reconciliation',async()=>{
  };
  const s=await snapshot(rpc,'0x'+'1'.repeat(40));assert.equal(s.balanced,true);assert.equal(s.owed,0n);assert.equal(s.outstanding,1n);
 });
+
+test('clearing or superseding a read invalidates late responses',async()=>{
+ const {createReadSession}=await import('../public/live.mjs');
+ const session=createReadSession();const first=session.begin();assert.equal(session.current(first),true);
+ const second=session.begin();assert.equal(first.signal.aborted,true);assert.equal(session.current(first),false);assert.equal(session.current(second),true);
+ session.cancel();assert.equal(second.signal.aborted,true);assert.equal(session.current(second),false);
+});

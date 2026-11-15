@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nectar Board</title>
+<title>Nectar — Markets reward the route</title>
+<meta name="description" content="Read posted carrier bounties, explore the fee split, and inspect a Nectar testnet market.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -182,16 +183,20 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   .flower.big{--s:270px;--x:calc(50% - 120px)}
 }
 </style>
-<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style><style>#live input{display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0 20px;border-radius:12px;border:1px solid #84728c;font:inherit}#live-results{overflow-wrap:anywhere}</style></head>
+<style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style><style>#live input{display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0 20px;border-radius:12px;border:1px solid #84728c;font:inherit}#live-results{overflow-wrap:anywhere}</style><link rel="stylesheet" href="./craft.css">
+</head>
 <body>
+<a class="skip-link" href="#board">Skip to markets</a>
 <div class="wrap">
 
+<div class="brandbar"><a class="brand" href="#" aria-label="Nectar home"><span class="brand-mark" aria-hidden="true"></span>nectar</a><nav aria-label="Main navigation"><a href="#board">Markets</a><a href="#try">Calculator</a><a href="#code">For builders</a></nav></div>
 <header class="hero">
   <div class="stack">
+    <p class="eyebrow">A little incentive. A better route.</p>
     <h1>Markets post what they pay for flow.</h1>
     <p class="lead">Nectar is one function any bot, wallet or agent can call to read what a market pays for a trade it brings, before it sends the trade.</p>
     <div class="row">
-      <a class="btn clay soft butter" href="#board">See the board</a>
+      <a class="btn clay soft butter" href="#board">See the board<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
       <a class="btn clay soft" href="#try">Try the numbers</a>
     </div>
     <p class="sub">Research prototype · deployed testnet curve with optional live reads. No trading or signing on this page.</p>
@@ -203,7 +208,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
     <div class="flower big">
       <i class="clay pink" style="--a:0deg"></i><i class="clay pink" style="--a:60deg"></i><i class="clay pink" style="--a:120deg"></i>
       <i class="clay pink" style="--a:180deg"></i><i class="clay pink" style="--a:240deg"></i><i class="clay pink" style="--a:300deg"></i>
-      <b class="clay butter"><span>0.25%<small>per buy</small></span></b>
+      <b class="clay butter"><span><span id="hero-bounty">0.25%</span><small id="hero-side">illustrative buy bounty</small></span></b>
     </div>
     <div class="flower sm">
       <i class="clay blue" style="--a:0deg"></i><i class="clay blue" style="--a:72deg"></i><i class="clay blue" style="--a:144deg"></i>
@@ -214,27 +219,10 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   </div>
 </header>
 
-<section id="live">
-<h2>Your testnet market</h2>
-<p class="sub">Deployed reference curve · Robinhood Chain Testnet 46630. Read-only: no wallet connection, signatures or transactions.</p>
-<p><a href="https://explorer.testnet.chain.robinhood.com/address/0x76c0ff0b2bc0c14fb8a67f8e2c5f26856418ce76">View deployed curve</a> · <a href="https://github.com/introducingai/nectar/blob/main/docs/ROUTER-TEST.md">Builder-code test guide</a></p>
-<div class="slab clay mint">
-<label for="rpc-url">Alchemy testnet RPC URL (kept only in this page’s memory)</label>
-<input id="rpc-url" type="password" autocomplete="off" spellcheck="false" placeholder="https://…">
-<label for="carrier-address">Carrier public address</label>
-<input id="carrier-address" value="0x05E09b56eC91620f9bAB354C573712e446F8eB11" spellcheck="false">
-<p class="sub">Reads go directly from your browser to your RPC provider. The URL is not saved or sent to our server. Refresh manually; this page does not poll.</p>
-<button id="refresh-live" class="btn clay butter">Read testnet</button>
-<button id="clear-rpc" class="btn clay soft">Clear endpoint</button>
-<p id="live-status" role="status">No live data loaded.</p>
-<div id="live-results"></div>
-</div>
-<p class="sub">Completed manual test: buy → carrier claim → sell → carrier claim → creator claim. Supplied terminal receipts reconcile at block 153312827. This historical evidence is separate from the live reads above. Hook and builder-code routing remain untested on testnet.</p>
-<p><a href="https://explorer.testnet.chain.robinhood.com/tx/0xf7debb8ec30a9ba404d26f4378ff88bc66c85ce3c3d2db0f764f91859e280b72">Buy receipt</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0x7e50e42a322c247ee912d6bc0aa42c9b43e261acd658be19d82ad942e0357103">Sell receipt</a></p>
-</section>
+
 
 <section id="board">
-  <h2>The board</h2>
+  <p class="eyebrow">01 / Discover</p><h2>A market for your flow.</h2>
   <p class="sub" style="margin-top:14px">What each market pays the carrier of a trade, as a share of the trade's size. A documented program example and a deployed testnet reference market. Neither row is a live on-chain reading.</p>
   <div class="board">
     <div class="mk head"><div>Market</div><div>Buy bounty</div><div>Sell bounty</div><div>Total market fees</div><div>Notice before a cut</div><div>Where the figure comes from</div></div>
@@ -254,7 +242,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <div class="cell num">0.05%<small>sell bounty</small></div>
       <div class="cell num">1%<small>reference curve; no separate LP fee</small></div>
       <div class="cell num">7 days<small>notice</small></div>
-      <div><span class="tag clay soft butter">Testnet deployed · read above</span></div>
+      <div><span class="tag clay soft butter">Testnet deployed · inspect below</span></div>
     </div>
 
     <div class="mk empty"><div>The next row is the first market that posts its own terms. It needs one inherited contract and one line in its fee path.</div></div>
@@ -263,7 +251,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 <p class="sub">For v4 markets, disclose the LP fee and hook fee separately. Their nominal sum is not an exact all-in execution quote: fee bases depend on swap direction and exact-input/output mode. Dynamic LP fees need a current quote, never a zero-fee assumption. Gas, price impact and frontend surcharges are additional. No live v4 market is listed here.</p>
 <section id="try">
-  <h2>Who gets what on one trade</h2>
+  <p class="eyebrow">02 / Explore</p><h2>Every trade. Every share.</h2>
   <p class="sub" style="margin-top:14px">Illustrative fee split, excluding gas, price impact and any separate LP fee. The carrier's bounty comes out of that fee, so the trader's price does not change. A carrier may still add its own fee on top; move the last slider to see both cases.</p>
   <div class="calc">
     <div class="slab clay stack" style="gap:22px">
@@ -277,19 +265,40 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <div class="field"><label for="extra">Carrier's own fee on top <span class="num" id="extra-out"></span></label><input type="range" id="extra" min="0" max="1" step="0.05" value="0"></div>
     </div>
     <div class="stack">
+      <div class="bloom-readout"><div class="mini-bloom" aria-hidden="true"><i style="--a:0deg"></i><i style="--a:60deg"></i><i style="--a:120deg"></i><i style="--a:180deg"></i><i style="--a:240deg"></i><i style="--a:300deg"></i><b><span id="bloom-value">0.25%</span></b></div><div><p class="eyebrow">The carrier's share</p><p class="bloom-title"><span id="bloom-side">Buy</span> bounty, in bloom.</p><p class="sub">Adjust the terms. See where the fee goes.</p></div><span class="sample-badge">Illustration</span></div>
       <div class="jars">
         <div class="jar clay blue"><p>Trader pays in fees</p><strong class="num" id="j-trader"></strong><span id="j-trader-pct"></span></div>
         <div class="jar clay butter"><p>Carrier earns</p><strong class="num" id="j-carrier"></strong><span id="j-carrier-pct"></span></div>
         <div class="jar clay pink"><p>Creator keeps</p><strong class="num" id="j-creator"></strong><span id="j-creator-pct"></span></div>
       </div>
+      <div class="split-track" aria-hidden="true"><span id="split-carrier"></span><span id="split-creator"></span></div><p class="split-caption">Market fee split <span>Carrier / Creator</span></p>
       <div class="note clay soft" id="compare"></div>
       <div class="note clay soft mint">A trader who names their own second wallet as carrier gets the bounty back as a rebate. That cannot be stopped on-chain, so set the bounty as if every bot will claim it.</div>
     </div>
   </div>
 </section>
 
+<section id="live">
+<p class="eyebrow">03 / Inspect</p><h2>Read the real numbers.</h2>
+<p class="sub">Deployed reference curve · Robinhood Chain Testnet 46630. Read-only: no wallet connection, signatures or transactions.</p>
+<p><a href="https://explorer.testnet.chain.robinhood.com/address/0x76c0ff0b2bc0c14fb8a67f8e2c5f26856418ce76">View deployed curve</a> · <a href="https://github.com/introducingai/nectar/blob/main/docs/ROUTER-TEST.md">Builder-code test guide</a></p>
+<div class="slab clay mint live-panel" data-state="idle">
+<label for="rpc-url">Alchemy testnet RPC URL (kept only in this page’s memory)</label>
+<input id="rpc-url" aria-describedby="rpc-help" type="password" autocomplete="off" spellcheck="false" placeholder="https://…">
+<label for="carrier-address">Carrier public address</label>
+<input id="carrier-address" autocomplete="off" autocapitalize="off" value="0x05E09b56eC91620f9bAB354C573712e446F8eB11" spellcheck="false">
+<p class="sub" id="rpc-help">Reads go directly from your browser to your RPC provider. The URL is not saved or sent to our server. Refresh manually; this page does not poll.</p>
+<div class="live-actions"><button id="refresh-live" class="btn clay butter">Read testnet</button>
+<button id="clear-rpc" class="btn clay soft">Clear endpoint</button></div>
+<div class="live-feedback"><span class="state-dot" aria-hidden="true"></span><p id="live-status" role="status" aria-live="polite">Ready when you are. Add an endpoint to read this market.</p></div>
+<div id="live-results" aria-label="Market snapshot"></div>
+</div>
+<p class="sub">Completed manual test: buy → carrier claim → sell → carrier claim → creator claim. Supplied terminal receipts reconcile at block 153312827. This historical evidence is separate from the live reads above. Hook and builder-code routing remain untested on testnet.</p>
+<p><a href="https://explorer.testnet.chain.robinhood.com/tx/0xf7debb8ec30a9ba404d26f4378ff88bc66c85ce3c3d2db0f764f91859e280b72">Buy receipt</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0x7e50e42a322c247ee912d6bc0aa42c9b43e261acd658be19d82ad942e0357103">Sell receipt</a></p>
+</section>
+
 <section id="notice">
-  <h2>Terms a carrier can plan around</h2>
+  <p class="eyebrow">04 / Understand</p><h2>Good terms hold their shape.</h2>
   <div class="two">
     <div class="chart clay">
       <svg viewBox="0 0 520 250" role="img" aria-label="A launch boost of 0.50 percent that steps down to 0.10 percent after 48 hours">
@@ -323,8 +332,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
   </div>
 </section>
 
-<section id="built">
-  <h2>What is built</h2>
+<details class="disclosure" id="built"><summary><span><strong>Implementation notes</strong><small>Contracts, test evidence and deployment history</small></span><span class="disclosure-plus" aria-hidden="true"></span></summary><div class="disclosure-body">
   <p class="sub" style="margin-top:14px">Contract fixes in <a href="https://github.com/introducingai/nectar/pull/1">PR #1</a> report 50 tests; <a href="https://github.com/introducingai/nectar/actions/runs/43504445929">GitHub CI passed</a> at commit 61ece9f. Both forge and board jobs succeeded. This is PR-branch evidence, not a deployment or audit.</p>
   <div class="built">
     <div class="piece clay mint wide"><span class="tag">Built</span><h3>Interface v0.1</h3><p>Every read now takes a market id, so one contract can hold many markets. One unit remains after a claim to preserve a non-zero storage slot. One call collects from many markets.</p></div>
@@ -333,10 +341,9 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
     <div class="piece clay pink"><span class="tag">Ready, calls are yours</span><h3>Carrier interviews</h3><p>Five questions and three kinds of carrier to ask. Two yes answers out of five is the bar to keep going.</p></div>
     <div class="piece clay orange"><span class="tag">This page</span><h3>The board</h3><p>Static for now. It reads the chain once a market is deployed and an adapter exists.</p></div>
   </div>
-</section>
+</div></details>
 
-<section id="ask">
-  <h2>Five questions for a carrier</h2>
+<details class="disclosure" id="ask"><summary><span><strong>Carrier research</strong><small>Five questions for prospective integrations</small></span><span class="disclosure-plus" aria-hidden="true"></span></summary><div class="disclosure-body">
   <div class="qs">
     <div class="q clay pink"><strong>1</strong><p>How do you earn on a trade today, and how many of your users would leave for a cheaper app?</p></div>
     <div class="q clay butter"><strong>2</strong><p>If a market paid you 0.10% to 0.25% of every buy you route, out of its own fee, would you route to it? What is your minimum?</p></div>
@@ -349,10 +356,10 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
     <div class="clay soft"><b>Challenger bots and terminals on Robinhood Chain.</b> A reason to charge nothing where the market pays.</div>
     <div class="clay soft"><b>Wallet swap tabs and small aggregators.</b> Income without a visible fee on the user.</div>
   </div>
-</section>
+</div></details>
 
 <section id="code">
-  <h2>For builders</h2>
+  <p class="eyebrow">05 / Build</p><h2>A small interface. A new incentive.</h2>
   <p class="sub" style="margin:14px 0 22px">The whole standard. A single-market contract uses a market id of zero; a v4 hook uses the pool id.</p>
   <div class="code clay plum"><pre><span class="k">interface</span> <span class="t">INectar</span> {
     <span class="k">struct</span> <span class="t">Terms</span> { uint24 buyPips; uint24 sellPips; uint32 notice; }   <span class="c">// pips = millionths of trade size</span>
@@ -365,7 +372,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 }</pre></div>
   <div class="cmd clay soft">
     <code id="cmd">forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.com --account nectar --broadcast</code>
-    <button type="button" class="btn clay soft butter" id="copy">Copy</button>
+    <button type="button" class="btn clay soft butter" id="copy" aria-live="polite">Copy</button>
   </div>
   <p class="sub" style="margin-top:14px">Gas figures reported by the original author, not remeasured in this review: a carrier's first ever credit adds about 57,000 gas to a buy. Every credit after that, including the first one after a claim, adds about 7,500.</p>
 </section>
@@ -389,6 +396,8 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
     $('fee-out').textContent=pct(fee);
     $('bounty-out').textContent=pct(bounty);
     $('extra-out').textContent=pct(extra);
+    ['size','fee','bounty','extra'].forEach(function(id){var el=$(id);el.style.setProperty('--fill',((+el.value- +el.min)/(+el.max- +el.min)*100)+'%');el.setAttribute('aria-valuetext',id==='size'?size.toFixed(1)+' ETH':pct(+el.value))});
+    $('hero-bounty').textContent=pct(bounty);$('hero-side').textContent='illustrative '+side+' bounty';$('bloom-value').textContent=pct(bounty);$('bloom-side').textContent=side==='buy'?'Buy':'Sell';$('split-carrier').style.setProperty('flex',bounty/fee);$('split-creator').style.setProperty('flex',(fee-bounty)/fee);
     $('bounty-name').textContent=side==='buy'?'Buy bounty':'Sell bounty';
     var trader=size*(fee+extra)/100, carrier=size*(bounty+extra)/100, creator=size*(fee-bounty)/100;
     $('j-trader').textContent=eth(trader);   $('j-trader-pct').textContent=pct(fee+extra)+' of the trade';

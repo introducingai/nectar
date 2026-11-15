@@ -17,25 +17,44 @@ export async function snapshot(rpc,carrier){
  if(age>300||age < -60)throw Error('RPC returned a stale or future block. Try another endpoint.');
  return {block:BigInt(block).toString(),terms,pending,fee:fee[0],reserve:reserve[0],creator:creator[0],owed:owed[0],outstanding:outstanding[0],held,carrierBalance,balanced:held===reserve[0]+creator[0]+outstanding[0]};
 }
+// Invalidating an in-flight read prevents cleared or edited input from resurrecting data.
+export function createReadSession(){
+ let controller;
+ return {begin(){controller?.abort();controller=new AbortController();return controller;},cancel(){controller?.abort();controller=undefined;},current(c){return controller===c&&!c.signal.aborted;}};
+}
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
+ const session=createReadSession(), panel=document.querySelector('.live-panel');
+ let staleTimer, progressTimer, hasSnapshot=false;
+ const state=(name,text)=>{panel.dataset.state=name;$('live-status').textContent=text;};
+ const resetBusy=()=>{clearTimeout(progressTimer);$('refresh-live').disabled=false;$('refresh-live').textContent='Read testnet';$('live-results').setAttribute('aria-busy','false');};
+ const invalidate=()=>{session.cancel();clearTimeout(staleTimer);resetBusy();hasSnapshot=false;$('live-results').replaceChildren();state('idle','Inputs changed. Read again for a matching snapshot.');};
+ $('rpc-url').addEventListener('input',invalidate);$('carrier-address').addEventListener('input',invalidate);
+
  $('refresh-live').onclick=async()=>{
-  $('refresh-live').disabled=true;$('live-status').textContent='Reading testnet…';$('live-results').replaceChildren();
+  const request=session.begin();clearTimeout(staleTimer);
+  $('refresh-live').disabled=true;$('live-results').setAttribute('aria-busy','true');
+  state('loading',hasSnapshot?'Refreshing. Previous snapshot shown below.':'Connecting to your testnet endpoint…');
+  progressTimer=setTimeout(()=>{if(session.current(request))$('refresh-live').textContent='Reading…';},300);
   try{
-   const url=new URL($('rpc-url').value);if(url.protocol!=='https:'||url.username||url.password)throw Error('Use an HTTPS RPC URL.');
+   let url;try{url=new URL($('rpc-url').value.trim());}catch{ $('rpc-url').focus();throw Error('Add a valid HTTPS RPC URL to read this market.');}if(url.protocol!=='https:'||url.username||url.password)throw Error('Use an HTTPS RPC URL.');
    let id=0;
    const rpc=async(method,params)=>{
-    let r;try{r=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(15000),credentials:'omit',referrerPolicy:'no-referrer'});}
+    let r;try{r=await fetch(url.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)]),credentials:'omit',referrerPolicy:'no-referrer'});}
     catch{throw Error('RPC unavailable. Check the URL, browser CORS access and endpoint restrictions.');}
     if(!r.ok)throw Error('RPC request failed. Check endpoint access or rate limits.');
     const j=await r.json();if(j.error||j.result===undefined)throw Error('RPC could not complete a read.');return j.result;
    };
    const s=await snapshot(rpc,$('carrier-address').value.trim());
+   if(!session.current(request))return;
+   $('live-results').replaceChildren();hasSnapshot=true;
    const entries=[['Buy bounty',Number(s.terms[0])/10000+'%'],['Sell bounty',Number(s.terms[1])/10000+'%'],['Market fee',Number(s.fee)/10000+'%'],['Notice',s.terms[2]+' seconds'],['Pending change',s.pending[3]===0n?'None':Number(s.pending[0])/10000+'% buy / '+Number(s.pending[1])/10000+'% sell; notice '+s.pending[2]+'s; effective '+new Date(Number(s.pending[3])*1000).toISOString()],['Carrier claimable',eth(s.owed)+' ETH'],['Carrier wallet',eth(s.carrierBalance)+' ETH'],['Creator claimable',eth(s.creator)+' ETH'],['Trading reserve',eth(s.reserve)+' ETH'],['Contract balance',eth(s.held)+' ETH'],['Carrier liabilities incl. dust',s.outstanding+' wei'],['Accounting',s.balanced?'Exact match':'Difference: '+(s.held-s.reserve-s.creator-s.outstanding)+' wei']];
    for(const [label,value]of entries){const p=document.createElement('p');const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(value));$('live-results').append(p);}
-   $('live-status').textContent='Read at block '+s.block+' · '+new Date().toLocaleString()+'. Snapshot only; refresh for current values.';
-  }catch(e){$('live-status').textContent=e.message;}
-  finally{$('refresh-live').disabled=false;}
+   const stamp='Block '+s.block+' · '+new Date().toLocaleTimeString();
+   state('success',stamp+' · Snapshot captured. Refresh for current values.');
+   staleTimer=setTimeout(()=>state('stale',stamp+' · More than five minutes old. Refresh before using these figures.'),300000);
+  }catch(e){if(session.current(request))state('error',e.message+(hasSnapshot?' Previous snapshot retained; it has not been refreshed.':''));}
+  finally{if(session.current(request))resetBusy();}
  };
- $('clear-rpc').onclick=()=>{$('rpc-url').value='';$('live-results').replaceChildren();$('live-status').textContent='Endpoint cleared. No live data loaded.';};
+ $('clear-rpc').onclick=()=>{invalidate();$('rpc-url').value='';state('idle','Endpoint cleared. No live data loaded.');$('rpc-url').focus();};
 }
