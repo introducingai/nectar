@@ -325,6 +325,18 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 <p><a href="https://explorer.testnet.chain.robinhood.com/tx/0xf7debb8ec30a9ba404d26f4378ff88bc66c85ce3c3d2db0f764f91859e280b72">Buy receipt</a> · <a href="https://explorer.testnet.chain.robinhood.com/tx/0x7e50e42a322c247ee912d6bc0aa42c9b43e261acd658be19d82ad942e0357103">Sell receipt</a></p>
 </section>
 
+<section id="guarded-quote">
+<p class="eyebrow">TESTNET / SIMULATE</p><h2>Try the protected route.</h2>
+<p class="sub">Simulate a 0.00001 test ETH buy through the deployed guarded adapter. Uses the RPC and carrier address in Inspect above. No wallet connection, signing or spending.</p>
+<div class="slab clay mint live-panel">
+<label for="quote-trader">Funded trader public address</label>
+<input id="quote-trader" value="0x750F1889A4386Ce3843c107A24cc8879594D7cd5" autocomplete="off" spellcheck="false">
+<label for="quote-slippage">Slippage allowance</label>
+<select id="quote-slippage" class="btn clay soft"><option value="50">0.5%</option><option value="100">1%</option><option value="200">2%</option></select>
+<p><button id="quote-run" class="btn clay butter">Simulate protected buy</button></p>
+<p id="quote-result" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">Ready to simulate. Testnet-only, buy-only, unaudited.</p>
+<p class="sub">The adapter enforces minimum output and deadline on-chain. This panel checks both in a simulation at one block; pool state can change afterward.</p>
+</div></section>
 <section id="notice">
   <p class="eyebrow">04 / Understand</p><h2>Good terms hold their shape.</h2>
   <div class="two">
@@ -455,5 +467,6 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 })();
 </script>
 <script type="module" src="./live.mjs"></script>
+<script type="module" src="guarded-ui.mjs"></script>
 </body>
 </html>
