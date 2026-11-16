@@ -62,3 +62,35 @@ See [the operator milestone record](TESTNET-MILESTONE-2026-11-15.md) for existin
 A demo is reproducible when a second operator can obtain a report without sharing secrets, identify missing funds/approval without assistance, and distinguish simulation from real payout evidence. Capture the Git commit (`git rev-parse HEAD`), report and any execution receipts for review. Useful feedback: where setup blocked, whether fee-inclusive output is clear, and whether the carrier bounty justifies integrating this route.
 
 Known limits: fixed amounts and one native-ETH/TEST pool; disposable test liquidity; unaudited adapters; no cross-market route comparison, gas estimate, autonomous signing or mainnet support.
+
+
+## Report v2: earnings and costs
+
+Terms are labeled buyPips, sellPips and noticeSeconds, with percentage displays. Missing input balances produce separate blocked results with available, required and shortfall. These thresholds cover swap input, not transaction gas.
+
+Each simulated trade includes a carrier credit range. For sells, gross ETH notional is reconstructed as an integer range from net output and the hook fee; rounding can make a single gross figure ambiguous. The first carrier credit can retain 1 wei. These are calculated estimates, not emitted events or actual wallet payouts.
+
+Claim cost context uses 44,022 gas from the recorded operator claim and a current eth_gasPrice sample. Contract reads and simulations remain pinned to the report block; the gas-price sample is current and not block-pinned. This benchmark is not eth_estimateGas. It excludes additional chain fees and other execution/infrastructure costs. If the sample fails, costs are unavailable, never assumed zero.
+
+At the demo buy size the gross bounty is 25,000,000,000 wei (0.000000025 ETH). At 0.01 gwei the historical claim benchmark costs 440,220,000,000 wei, so claiming each tiny credit separately costs more than it earns. Combining credits into later claims can amortize the expense. Break-even notional is an illustrative fee-rate calculation, not a promise that the test pool supports that volume or that a larger route is profitable.
+
+## Your router's integration point
+
+Nectar attribution belongs in your existing v4 router's PoolManager swap call, inside its authenticated unlock callback:
+
+```solidity
+// Schematic integration point; not a complete executable router.
+BalanceDelta delta = manager.swap(poolKey, params, abi.encode(carrier));
+```
+
+The carrier is one clean ABI-encoded address in hookData. The router must still implement authenticated callbacks, settle all input debts, deliver output, enforce the user's minimum/deadline and handle partial fills according to its policy. Do not copy this one line into a router without those controls. The fixed demo adapters are reference integrations, not a prerequisite for every carrier. Compare the complete fee-inclusive route and gas before choosing it; a bounty alone is not a reason to route.
+
+Venue reach remains limited to the configured dedicated test PoolManager. Integrating with an actual venue requires confirming manager, pool, hook compatibility and economic relevance there.
+
+## Review provenance and invitation caveats
+
+Claude's supplied feedback reports a clean-clone onboarding run, an unfunded newcomer result, and successful simulations using the operator's funded trader with a new carrier. As contract author, Claude is not an independent carrier pilot participant. His supplied review also reports hook bytecode matching and receipt verification; those checks were not independently repeated while writing this update, and adapter bytecode was explicitly not verified.
+
+Always include this sentence in invitations: **“It's an unaudited prototype on an isolated test pool.”** Repository access must be arranged before sharing a private setup link. A successful report is technical evidence, not carrier demand.
+
+The test trader's exact sell approval remained after read-only simulations. To revoke locally, approve zero for the sell adapter using the trader's signer; this is an on-chain action, not something the runner performs.

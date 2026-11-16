@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {bountyRange,claimBenchmark} from '../sdk/economics.mjs';
+test('buy bounty and claim benchmark expose negative single-trade economics',()=>{const e=bountyRange({side:'buy',amount:10000000000000n,output:1n,bountyPips:2500n,hookFeePips:10000n});assert.equal(e.creditWeiMin,25000000000n);const b=claimBenchmark(e,10000000n,2500n,10000n);assert.equal(b.costWei,440220000000n);assert.ok(b.singleTradeNetAfterClaimWeiMax<0n);});
+test('sell inverse bounds contain actual gross across rounding boundaries',()=>{for(let g=1n;g<2000n;g++){const net=g-g*10000n/1000000n;const e=bountyRange({side:'sell',amount:1n,output:net,bountyPips:500n,hookFeePips:10000n});assert.ok(e.grossEthNotionalWeiMin<=g&&g<=e.grossEthNotionalWeiMax);}});
+test('zero bounty has no break-even and never negative claimable dust',()=>{const e=bountyRange({side:'sell',amount:1n,output:10n,bountyPips:0n,hookFeePips:10000n});assert.equal(e.claimableIncreaseWeiMin,0n);assert.equal(claimBenchmark(e,1n,0n,10000n).approximateBreakEvenEthNotionalWei,null);});
