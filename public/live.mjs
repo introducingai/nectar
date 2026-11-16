@@ -41,7 +41,7 @@ export function createReadSession(){
  let controller;
  return {begin(){controller?.abort();controller=new AbortController();return controller;},cancel(){controller?.abort();controller=undefined;},current(c){return controller===c&&!c.signal.aborted;}};
 }
-if(typeof document!=='undefined'){
+if(typeof document!=='undefined' && document.querySelector('.live-panel')){
  const $=id=>document.getElementById(id);
  const session=createReadSession(), panel=document.querySelector('.live-panel');
  let staleTimer, progressTimer, hasSnapshot=false;
