@@ -327,14 +327,16 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 <section id="guarded-quote">
 <p class="eyebrow">TESTNET / SIMULATE</p><h2>Try the protected route.</h2>
-<p class="sub">Simulate a 0.00001 test ETH buy through the deployed guarded adapter. Uses the RPC and carrier address in Inspect above. No wallet connection, signing or spending.</p>
+<p class="sub">Simulate a 0.00001 test ETH buy or a sell of 1,000,000,000,000 raw TEST units through the deployed guarded adapters. Uses the RPC and carrier address in Inspect above. No wallet connection, signing or spending.</p>
 <div class="slab clay mint live-panel">
+<label for="quote-side">Trade side</label>
+<select id="quote-side" class="btn clay soft"><option value="buy">Buy TEST</option><option value="sell">Sell TEST</option></select>
 <label for="quote-trader">Funded trader public address</label>
 <input id="quote-trader" value="0x750F1889A4386Ce3843c107A24cc8879594D7cd5" autocomplete="off" spellcheck="false">
 <label for="quote-slippage">Slippage allowance</label>
 <select id="quote-slippage" class="btn clay soft"><option value="50">0.5%</option><option value="100">1%</option><option value="200">2%</option></select>
-<p><button id="quote-run" class="btn clay butter">Simulate protected buy</button></p>
-<p id="quote-result" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">Ready to simulate. Testnet-only, buy-only, unaudited.</p>
+<p><button id="quote-run" class="btn clay butter">Simulate protected trade</button></p>
+<p id="quote-result" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">Ready to simulate. Testnet-only, unaudited. Sells require an existing token approval.</p>
 <p class="sub">The adapter enforces minimum output and deadline on-chain. This panel checks both in a simulation at one block; pool state can change afterward.</p>
 </div></section>
 <section id="notice">
