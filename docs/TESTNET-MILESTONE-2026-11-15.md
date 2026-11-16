@@ -35,3 +35,16 @@ The protected quote panel is read-only. It validates chain, manager, pool and ac
 ## Remaining scope
 
 This proves a small testnet buy/credit/claim path, not general production readiness. Guarded sells, other pools, factory integration, adversarial review and carrier demand remain separate work. The hook fee is additional to the LP fee; their nominal sum is not an execution quote.
+
+
+## Guarded sell completion — operator receipts
+
+Sell adapter `0x0c2611aE576ce1e171AbE118DFD7705a7dE1762c` deployed at block 153896785, transaction `0x372352d6264e6c78191b574504f418136aca10a5e90b0598653d50530b537cf1`. Manager and PoolKey readbacks matched the rehearsal configuration.
+
+Sell transaction `0x9a6894c640dcb8c9cedd775ee83765066ac5cc1ff76a43dbaccd2e800deb5171`, block 153903382, succeeded for 1,000,000,000,000 raw TEST units. Preflight output was 1,023,300,703,720 wei with a minimum of 1,018,184,200,201 wei. Impossible minimum and expired deadline simulations returned the expected TooLittleReceived and Expired selectors. Carrier credit increased by 516,818,537 wei. Remaining allowance and adapter token/ETH balances were all zero.
+
+Claim transaction `0x761b960c0bfcc02b30aa081ae1ea014b28e5036df308942404becc913681e59b`, block 153903635, succeeded. Subsequent operator readback: carrier received 516,818,537 wei, claimable zero, retained carrier accounting 1 wei, accounting difference zero. The final readback block was not printed. Evidence is operator-supplied, not independently retrieved here.
+
+The board and SDK now support fixed-size protected sell simulation. An insufficient allowance returns approval-required without pretending a swap simulation succeeded. The panel never approves tokens or broadcasts. The earlier remaining-scope entry for guarded sells is superseded by this testnet evidence; other pools, factory integration and independent security review remain outstanding.
+
+SDK example (environment variables stay local): `SIDE=sell node examples/guarded-agent.mjs`. Requires RPC, TRADER and CARRIER. Uses the same implementation as the board; all reads are pinned to one block. A successful simulation returns status simulated, not an execution guarantee.
