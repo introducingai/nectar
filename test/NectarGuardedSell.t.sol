@@ -62,11 +62,35 @@ contract NectarGuardedSellTest is NectarHookTest {
         vm.expectRevert(NectarGuardedSell.InvalidOrder.selector);
         adapter.sell(1,1,100,address(0));
     }
+    function test_sellBlocksReentryDuringEthPayment() public ready {
+        ReenteringSeller seller=new ReenteringSeller(adapter,token,carrier);
+        token.transfer(address(seller),0.001 ether);
+        uint256 got=seller.execute(0.001 ether);
+        assertEq(address(seller).balance,got);
+        assertEq(seller.errorSelector(),NectarGuardedSell.Busy.selector);
+        _solvent();
+    }
     function test_sellCallbackAuthorization() public ready {
         vm.expectRevert(NectarGuardedSell.UnauthorizedCallback.selector);
         adapter.unlockCallback("");
         vm.prank(address(manager));
         vm.expectRevert(NectarGuardedSell.UnauthorizedCallback.selector);
         adapter.unlockCallback("");
+    }
+}
+
+contract ReenteringSeller {
+    NectarGuardedSell adapter;
+    IERC20Minimal token;
+    address carrier;
+    bytes4 public errorSelector;
+    constructor(NectarGuardedSell a,IERC20Minimal t,address c){adapter=a;token=t;carrier=c;}
+    function execute(uint256 amount) external returns(uint256){
+        token.approve(address(adapter),amount);
+        return adapter.sell(amount,1,block.timestamp,carrier);
+    }
+    receive() external payable {
+        try adapter.sell(1,1,block.timestamp,carrier) { revert("reentry succeeded"); }
+        catch(bytes memory reason){errorSelector=bytes4(reason);}
     }
 }
