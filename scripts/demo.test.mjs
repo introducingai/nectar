@@ -30,6 +30,9 @@ function mock({approval=1000000000000n,failBuy=false,held=1n,native=100000000000
 test('demo pins the complete report and passes only two protected simulations',async()=>{const r=await runCarrierDemo(mock(),inputs);assert.equal(r.status,'pass');assert.equal(r.block,'291');assert.deepEqual(r.checks.map(c=>c.status),['pass','pass']);});
 test('missing approval is incomplete rather than simulated success',async()=>{const r=await runCarrierDemo(mock({approval:0n}),inputs);assert.equal(r.status,'incomplete');assert.equal(r.checks[1].status,'blocked');});
 test('provider details cannot leak through a failed trade report',async()=>{const r=await runCarrierDemo(mock({failBuy:true}),inputs);assert.equal(r.status,'incomplete');assert.equal(r.checks[1].status,'pass');assert.ok(!JSON.stringify(r,(_,v)=>typeof v==='bigint'?v.toString():v).includes('secret-rpc-key'));});
-test('wrong chain and insolvent accounting stop the demo',async()=>{await assert.rejects(runCarrierDemo(mock({chain:'0x1'}),inputs),/Wrong chain/);await assert.rejects(runCarrierDemo(mock({held:2n}),inputs),/accounting mismatch/);});
+test('wrong chain and insolvent accounting stop the demo',async()=>{await assert.rejects(runCarrierDemo(mock({chain:'0x1'}),inputs),/Wrong chain/);await assert.rejects(runCarrierDemo(mock({held:0n}),inputs),/accounting mismatch/);});
 
 test('unfunded newcomer receives exact separate shortfalls',async()=>{const r=await runCarrierDemo(mock({native:0n,tokens:0n}),inputs);assert.equal(r.checks[0].shortfall,10000000000000n);assert.equal(r.checks[1].shortfall,1000000000000n);assert.equal(r.terms.buyPips,2500n);});
+
+
+test('surplus ETH does not block a demo report',async()=>{const r=await runCarrierDemo(mock({held:2n}),inputs);assert.equal(r.status,'pass');assert.equal(r.accounting.surplus,1n);assert.equal(r.accounting.exactMatch,false);});
