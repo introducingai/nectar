@@ -35,6 +35,12 @@ export function credits(logs){return logs.filter(l=>!l.removed).map(l=>{
 });}
 export const NETWORK={chainId:'0xb626',chainName:'Robinhood Chain Testnet',nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:['https://rpc.testnet.chain.robinhood.com'],blockExplorerUrls:['https://explorer.testnet.chain.robinhood.com']};
 export async function switchNetwork(provider){try{await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:NETWORK.chainId}]});}catch(e){if(Number(e.code)!==4902)throw e;await provider.request({method:'wallet_addEthereumChain',params:[NETWORK]});await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:NETWORK.chainId}]});}if(BigInt(await provider.request({method:'eth_chainId'}))!==CHAIN)throw Error('Network change incomplete. Select Robinhood Chain Testnet.');}
+export async function walletRpc(provider,method,params=[]){
+ try{return await provider.request({method,params});}catch(cause){
+  const e=new Error('Wallet RPC request failed.',{cause});
+  e.code=cause?.code;e.rpcMethod=method;throw e;
+ }
+}
 export function errorMessage(e){
  if(Number(e?.code)===4001)return 'Request cancelled in your wallet. No new transaction was submitted by this request.';
  let raw='';const seen=new Set();function visit(v,depth=0){if(depth>5||v==null)return;if(typeof v==='string'){raw+=' '+v;return;}if(typeof v!=='object'||seen.has(v))return;seen.add(v);for(const key of ['message','data','error','originalError','cause'])visit(v[key],depth+1);}visit(e);
@@ -42,6 +48,19 @@ export function errorMessage(e){
  if(/203d82d8/i.test(raw))return 'The trade deadline expired. Refresh the preview before retrying.';
  if(/revert/i.test(raw))return 'The contract rejected this action. Refresh the preview and check your balance and allowance. No successful execution was confirmed.';
  const m=String(e?.message||'');
+ const method=/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(e?.rpcMethod||'')?e.rpcMethod:null;
+ const code=Number.isSafeInteger(Number(e?.code))&&e?.code!=null?Number(e.code):null;
+ if(method){
+  const detail=`Failed wallet request: ${method}${code===null?'':' (code '+code+')'}. `;
+  if(code===4200||code===-32601||/not supported|unsupported|method not found/i.test(raw))return detail+'This wallet or its RPC does not support this read. Check the wallet’s testnet RPC settings.';
+  if(code===4900||code===4901)return detail+'Wallet disconnected from the network. Reconnect on testnet 46630.';
+  if(code===-32002)return detail+'Another wallet request is pending. Open the wallet and finish or reject that request.';
+  if(/rate.limit|too many requests|429/i.test(raw))return detail+'RPC rate limit reached. Wait briefly, then retry.';
+  if(/missing trie|historical|header not found|block not found/i.test(raw))return detail+'The RPC cannot read the selected block. Retry or configure a testnet RPC with historical reads.';
+  return detail+'Check the testnet RPC configured inside your wallet. Share this method and code for diagnosis; do not share the RPC URL.';
+ }
+ if(/Invalid contract response|Missing hook|No guarded adapter|accounting deficit/i.test(m))return m;
+
  if(/funds|Insufficient.*balance/i.test(m))return 'Insufficient test funds. Fund test ETH for input and gas, or buy TEST before selling.';
  if(/network|chain|account|Connect|Preview|preview|expired|changed|Unexpected|address|approval|mismatch|stale|pending|claimable|Wallet returned/i.test(m)&&!m.includes('http'))return m.slice(0,240);
  return 'The wallet or RPC could not complete this step. Check the connection and retry. Your inputs and tracked receipts are preserved.';

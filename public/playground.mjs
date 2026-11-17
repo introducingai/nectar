@@ -1,13 +1,13 @@
 import {guardedQuote,SELL_ADAPTER,TEST_TOKEN} from './guarded.mjs';
 import {hookSnapshot,word,decode} from './live.mjs';
-import {address,tradeTx,approvalTx,claimTx,assertWallet,submit,switchNetwork,errorMessage,receiptResult,compactEth} from './playground-core.mjs';
+import {address,tradeTx,approvalTx,claimTx,assertWallet,submit,switchNetwork,errorMessage,receiptResult,compactEth,walletRpc} from './playground-core.mjs';
 import {PlaygroundState} from './playground-state.mjs';
 const $=id=>document.getElementById(id),wallets=[];
 let storage;try{storage=window.localStorage;}catch{}
 const state=new PlaygroundState(storage);
 let provider,account,side='buy',claimable=0n,expiryTimer;
 const status=s=>{$('status').textContent=s;};
-const rpc=(method,params=[])=>provider.request({method,params});
+const rpc=(method,params=[])=>walletRpc(provider,method,params);
 const beneficiary=()=>address($('carrier').value);
 function controls(){
  const pending=!!state.pending;
