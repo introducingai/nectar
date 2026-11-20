@@ -13,7 +13,9 @@ given market the trader's price is the same with or without a carrier. That
 says nothing about the market's total fee: the v4 hook charges its fee on top
 of the pool's LP fee.
 
-Status: v0.3 reference code. Unaudited. Not deployed anywhere.
+Status: unaudited reference implementation with recorded Robinhood Chain testnet buy/sell/credit/claim evidence on a dedicated test PoolManager. See [testnet evidence](docs/TESTNET-MILESTONE-2026-11-15.md); this is not production readiness or a canonical venue integration.
+
+Current priorities and implementation status: [delivery plan](docs/ROADMAP.md). The SDK, guarded simulations and carrier demo are on main. Wallet-connected Playground is in [open PR #16](https://github.com/introducingai/nectar/pull/16), pending acceptance; the [independent-carrier pilot](docs/CARRIER-PILOT.md) still needs a participant report.
 
 ## Layout
 
@@ -28,7 +30,10 @@ Status: v0.3 reference code. Unaudited. Not deployed anywhere.
 | `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
 | `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
 | `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
-| `test/` | 50 tests: unit, fuzz, invariants, v4 hook |
+| `test/` | Contract unit, fuzz, invariant, v4 hook and guarded-adapter tests |
+| `sdk/` | Carrier reads, credit scans, guarded simulations and demo runner |
+| `public/` | Static board and read-only guarded quote panel on main |
+| `docs/ROADMAP.md` | Current status, acceptance gates and extension boundaries |
 
 ## Market ids
 
