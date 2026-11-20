@@ -18,6 +18,8 @@ Extra ETH is reported as surplus and does not block actions. A deficit blocks th
 
 The old short-window activity feed is removed. Local receipts are not a global index, user count or proof of independent participation. Sender identity comes from the receipt, not the hook event's adapter field. Native sell output is not decoded as a transfer; consult the explorer. Carrier credit and claim events are decoded.
 
+See [acceptance record](PLAYGROUND-ACCEPTANCE.md) for the latest automated results, existing operator evidence and outstanding wallet checks.
+
 ## Validation and remaining acceptance
 
 Tests cover solvency/surplus, quote identity and expiry, network setup/rejection, known revert messages, hash persistence/recovery, receipt identity/events, checksum addresses and the UI module's recovery state. Syntax checks cover every public JS module. Browser QA checked no-wallet feedback/focus and a 320px frame without horizontal overflow.
