@@ -17,7 +17,8 @@ export function buildWorker() {
     return ['/'+path,[type,readFileSync(join('dist',path),'utf8')]];
   }));
   const handler = readFileSync('server/index.mjs','utf8');
-  const dispatch = readFileSync('server/board-fetch.mjs','utf8').replace("import {handleIntake} from './index.mjs';", '');
+  const lounge = readFileSync('server/lounge.mjs','utf8').replace("import {readSubmission} from './index.mjs';", '');
+  const dispatch = readFileSync('server/board-fetch.mjs','utf8').replace("import {handleLounge} from './lounge.mjs';", '').replace("import {handleIntake} from './index.mjs';", '');
   mkdirSync('dist/server',{recursive:true});
-  writeFileSync('dist/server/index.js',handler+'\n'+dispatch+'\nconst assets='+JSON.stringify(assets)+';\nexport default {fetch:(req,env)=>serveBoard(req,env,assets)};\n');
+  writeFileSync('dist/server/index.js',handler+'\n'+lounge+'\n'+dispatch+'\nconst assets='+JSON.stringify(assets)+';\nexport default {fetch:(req,env)=>serveBoard(req,env,assets)};\n');
 }

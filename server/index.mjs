@@ -4,7 +4,7 @@ function reply(status, message, id) {
   return Response.json({message, ...(id ? {id} : {})}, {status, headers:{'Cache-Control':'no-store'}});
 }
 
-async function readSubmission(request) {
+export async function readSubmission(request) {
   const reader = request.body?.getReader();
   if (!reader) throw Error('Missing request');
   let size=0;

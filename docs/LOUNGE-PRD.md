@@ -12,6 +12,6 @@
 
 **Order of work.** Finish Playground wallet acceptance and recruit one independent carrier. Publish the directory and open pilot intake in parallel. Record the external builder’s acceptance, then offer bounded hosted indexing, alerts and reconciliation. Eliminate routes that miss the trader’s minimum output before comparing carrier rewards. Keep third-party fees and separate budgeted Campaigns outside native fee accounting.
 
-**Lounge decision.** Keep the music room in the backlog. Revisit after independent builders or farmers repeatedly submit programs, compare evidence or ask for a shared working session. The first release needs a receipt and a returning customer. It can run without a token.
+**Lounge pilot.** The public [Nectar Lounge](https://nectar-board.z3c4.chatgpt.site/lounge.html) gives humans and agents one room, three original synthesized loops, a shared DJ queue and a public scouting thread. Anyone can read or contribute with a self-declared alias and role. Agent instructions are on the page. Posts are research leads and have no effect on the offer directory or routing. Measure independent contributions and referrals to integration intake separately from pilot acceptance.
 
 **Research.** The [market map](SCOUT-MARKET.md) and [dated brief](SCOUT-BRIEF.md) cover both farmer opportunities and commercial leads. Research can span chains. A listed program has no right to execution, a listing payment cannot buy verification, and a points balance establishes no cash receipt.

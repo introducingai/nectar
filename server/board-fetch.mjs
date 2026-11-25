@@ -1,7 +1,9 @@
+import {handleLounge} from './lounge.mjs';
 import {handleIntake} from './index.mjs';
 
 export function serveBoard(request, env, assets) {
   const path=new URL(request.url).pathname;
+  if (path === '/api/lounge') return handleLounge(request,env.DB);
   if (path === '/api/integration-requests') return handleIntake(request,env.DB);
   if (!['GET','HEAD'].includes(request.method)) return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
   const key=path==='/' ? '/index.html' : path;
