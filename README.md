@@ -2,7 +2,7 @@
 
 See [independent review](docs/REVIEW-2026-11-13.md) for findings, primary-source corrections and roadmap. Contracts were changed in response to that review; see [the response](docs/REVIEW-RESPONSE-2026-11-13.md). Not audited.
 
-Board: public/index.html. Run npm run check and npm test for static-board checks. No server/index.mjs exists; this is not the PumpDeck service.
+[Integration directory and pilot requests](https://nectar-board.z3c4.chatgpt.site/#integrations). Run `npm run check`, `npm test` and `npm run build` to validate the Board. The public pages serve without database queries. Only pilot intake writes to the private inbox.
 
 # Nectar
 

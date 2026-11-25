@@ -47,13 +47,13 @@ Next: Wait for a dated issuer announcement enabling scoring by role.
 ## QFEX Builders · builder-program
 reviewed | checked 2026-11-24 | review by 2026-11-27 UTC
 
-QFEX documents a 50% share of trading fees on eligible builder-attributed orders. A valid builder code is attached to an authenticated Trade WebSocket session.
+Eligible orders can earn a configured share of trading fees up to 50%. The builder code identifies the authenticated Trade WebSocket session.
 
 The operator may change terms. New integrations need onboarding. No farmer points terms were established in this review.
 
-Next: Ask support@qfex.com for attribution fixtures and a read-only commission statement.
+Next: Request a redacted settlement export linking attributed fills to builder credits and payment references.
 
-[Source 1](https://www.qfex.com/builders)
+[Source 1](https://www.qfex.com/builders) · [Source 2](https://docs.qfex.com/api-reference/rest/2026-10-29/user/builder-code-details) · [Source 3](https://docs.qfex.com/api-reference/rest/2026-10-29/user/user-trades)
 
 ## Entropy · fee-program
 reviewed | checked 2026-11-24 | review by 2026-11-27 UTC

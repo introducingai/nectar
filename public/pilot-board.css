@@ -1,0 +1,31 @@
+#integrations {border-block:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.pilot-heading {display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.pilot-heading p,.pilot-report p,.pilot-intake p {color:var(--color-text-secondary);line-height:1.55;max-width:66ch;margin-top:.65rem}
+.pilot-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin:1.5rem 0;align-items:start}
+.pilot-offer,.pilot-report,.pilot-intake {border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--color-background-card);border-radius:20px}
+.pilot-offer summary {cursor:pointer;position:relative;display:grid;gap:.4rem;padding:1.15rem 2.6rem 1.15rem 1.2rem;list-style:none;min-height:7.2rem}
+.pilot-offer summary::-webkit-details-marker {display:none}
+.pilot-offer summary::after {content:'+';position:absolute;right:1.2rem;top:1.2rem;font:600 1.1rem var(--font-body)}
+.pilot-offer[open] summary::after {content:'−'}
+.pilot-offer strong {font-size:1.25rem}
+.pilot-source,.pilot-meta {font-size:.85rem;color:var(--color-text-secondary)}
+.pilot-offer dl,.pilot-links,.pilot-meta {margin:0 1.2rem 1rem}
+.pilot-offer dt {font-weight:700;margin:.85rem 0 .15rem}
+.pilot-offer dd,.pilot-offer p,.pilot-offer summary {line-height:1.5}
+.pilot-offer dd,.pilot-totals dd {margin:0}
+.pilot-links a,.pilot-report a,.pilot-heading>a,.pilot-intake a {text-underline-offset:.2em}
+.pilot-report,.pilot-intake {padding:1.25rem;margin-top:1rem}
+.pilot-report h3,.pilot-intake h3 {font-size:1.25rem}
+.pilot-totals {display:flex;gap:clamp(1rem,4vw,4rem);flex-wrap:wrap;margin:.9rem 0}
+.pilot-totals dt {color:var(--color-text-secondary);font-size:.9rem}
+.pilot-totals dd {font:600 1.55rem var(--font-body);font-variant-numeric:tabular-nums}
+@media(max-width:650px){.pilot-grid{grid-template-columns:1fr}.pilot-offer summary{min-height:0}.brandbar nav{flex-wrap:wrap}}
+#integration-form fieldset {display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1rem;padding:0;border:0;margin:1rem 0 0;min-width:0}
+#integration-form label {font-weight:600;font-size:.95rem}
+#integration-form label[hidden] {display:none}
+#integration-form label:has(textarea),#integration-form fieldset p {grid-column:1/-1}
+#integration-form input,#integration-form textarea {display:block;font:inherit;font-weight:400;margin-top:.3rem;width:100%;min-height:44px;padding:.65rem .8rem;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:var(--color-background-body);color:inherit;border-radius:10px;box-sizing:border-box}
+#integration-form textarea {resize:vertical}
+#integration-form button {justify-self:start}
+#intake-status {overflow-wrap:anywhere}
+@media(max-width:650px){#integration-form fieldset{grid-template-columns:1fr}}

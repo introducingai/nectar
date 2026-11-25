@@ -77,12 +77,20 @@
     "tokenStatus": "no-token-evidence",
     "checked": "2026-11-24",
     "recheckBy": "2026-11-27",
-    "observation": "QFEX documents a 50% share of trading fees on eligible builder-attributed orders. A valid builder code is attached to an authenticated Trade WebSocket session.",
+    "observation": "Eligible orders can earn a configured share of trading fees up to 50%. The builder code identifies the authenticated Trade WebSocket session.",
     "eligibilityAndCost": "The operator may change terms. New integrations need onboarding. No farmer points terms were established in this review.",
-    "next": "Ask support@qfex.com for attribution fixtures and a read-only commission statement.",
+    "next": "Request a redacted settlement export linking attributed fills to builder credits and payment references.",
     "sources": [
-      "https://www.qfex.com/builders"
-    ]
+      "https://www.qfex.com/builders",
+      "https://docs.qfex.com/api-reference/rest/2026-10-29/user/builder-code-details",
+      "https://docs.qfex.com/api-reference/rest/2026-10-29/user/user-trades"
+    ],
+    "pilot": {
+      "rate": "Up to 50% of eligible trading fees",
+      "recipient": "Builder with an active code",
+      "action": "A user trades through a session authenticated with the builder’s code. Read the configured share for that builder.",
+      "proof": "The documented user trade export includes fill ID, order ID and fee. A builder-linked settlement statement and receiving ledger are still needed."
+    }
   },
   {
     "id": "entropy",
@@ -132,7 +140,13 @@
     "next": "Ask whether affiliates can export their own attributed fees and payouts.",
     "sources": [
       "https://help.fomo.family/en/articles/15171268-how-referral-codes-and-fee-discounts-work"
-    ]
+    ],
+    "pilot": {
+      "rate": "25% of the referred account’s trading fees",
+      "recipient": "Original account referrer",
+      "action": "A new user applies the code before their first trade. The recorded referrer stays attached to that account.",
+      "proof": "Compare referral entries with cash deposits. Solana requires a USDC account. On EVM, collection is batched when the app opens and a minimum is reached. Lifetime rewards can also include creator earnings."
+    }
   },
   {
     "id": "zora",
@@ -148,6 +162,12 @@
     "next": "Request or locate a versioned swap fixture before publishing an adapter.",
     "sources": [
       "https://docs.zora.co/coins/contracts/earning-referral-rewards"
-    ]
+    ],
+    "pilot": {
+      "rate": "4% of total fees in the documented v2.2.0 schedule",
+      "recipient": "Trade referrer for one swap",
+      "action": "Supply a trade referrer on an eligible Content or Creator Coin swap. Platform referral is a separate role set at creation.",
+      "proof": "Match the swap and referrer to a transfer in the backing currency for that coin version. A partner-supplied example is still needed."
+    }
   }
 ]
