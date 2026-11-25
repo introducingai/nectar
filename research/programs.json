@@ -1,0 +1,153 @@
+[
+  {
+    "id": "variational",
+    "name": "Variational Omni",
+    "kind": "points",
+    "stage": "earning",
+    "network": "Arbitrum",
+    "tokenStatus": "token-announced",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "Weekly Omni points continue until VAR TGE under the issuer’s revised schedule. The issuer targets Q4 2026 and assigns 32% of genesis supply proportionally to points.",
+    "eligibilityAndCost": "At least one point to sign VAR terms under published rules. Perp exposure, funding and spread can outweigh rewards.",
+    "next": "Look for the final earning cutoff and an issuer-supported points export.",
+    "sources": [
+      "https://www.variational.io/blog/var-tokenomics-and-tge-timing",
+      "https://help.variational.io/en/articles/14766791-points-on-omni"
+    ]
+  },
+  {
+    "id": "pacifica",
+    "name": "Pacifica",
+    "kind": "points",
+    "stage": "earning",
+    "network": "Solana",
+    "tokenStatus": "conversion-unconfirmed",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "Organic platform activity can earn weekly points. The published snapshot is Thursday 00:00 UTC, with distribution within 24 hours.",
+    "eligibilityAndCost": "The scoring formula changes. Self-trading and Sybil activity are excluded. Trading, funding and liquidation risks apply.",
+    "next": "Watch for a change to scoring or an explicit token-conversion announcement.",
+    "sources": [
+      "https://docs.pacifica.fi/programs/points-program",
+      "https://app.pacifica.fi/points"
+    ]
+  },
+  {
+    "id": "extended",
+    "name": "Extended XTEN",
+    "kind": "distribution",
+    "stage": "snapshot-closed",
+    "network": "Starknet / EVM receiving account",
+    "tokenStatus": "token-announced",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "deadline": "2026-12-31T23:59:00Z",
+    "observation": "The final snapshot was 6 November at 00:00 UTC. The announced TGE is 30 November. Eligible holders have until 31 December at 23:59 UTC to accept terms.",
+    "eligibilityAndCost": "Positive snapshot balance, location and wallet checks apply. Receiving-account selection is final. Signing is in the official app.",
+    "next": "Track the final signing deadline separately from the first transfer batch.",
+    "sources": [
+      "https://docs.extended.exchange/extended-resources/xten/airdrop-distribution",
+      "https://t.me/s/extended_updates"
+    ]
+  },
+  {
+    "id": "flop",
+    "name": "FLOP",
+    "kind": "testnet",
+    "stage": "unscored",
+    "network": "FLOP testnet",
+    "tokenStatus": "conversion-unconfirmed",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "Testnet opened on 24 November with scoring off. Voucher earning and trading are disabled in the opening phase.",
+    "eligibilityAndCost": "Operator time and hardware costs may be material. Test assets carry no monetary value.",
+    "next": "Wait for a dated issuer announcement enabling scoring by role.",
+    "sources": [
+      "https://flop.finance/testnet/",
+      "https://ask.flop.finance/docs/network-testnet"
+    ]
+  },
+  {
+    "id": "qfex",
+    "name": "QFEX Builders",
+    "kind": "integration",
+    "stage": "builder-program",
+    "network": "QFEX trading session",
+    "tokenStatus": "no-token-evidence",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "QFEX documents a 50% share of trading fees on eligible builder-attributed orders. A valid builder code is attached to an authenticated Trade WebSocket session.",
+    "eligibilityAndCost": "The operator may change terms. New integrations need onboarding. No farmer points terms were established in this review.",
+    "next": "Ask support@qfex.com for attribution fixtures and a read-only commission statement.",
+    "sources": [
+      "https://www.qfex.com/builders"
+    ]
+  },
+  {
+    "id": "entropy",
+    "name": "Entropy",
+    "kind": "integration",
+    "stage": "fee-program",
+    "network": "Hyperliquid ecosystem",
+    "tokenStatus": "no-token-evidence",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "First-party documentation describes frontend fees and tiered rebates. The screenshot’s possible future airdrop remains a lead.",
+    "eligibilityAndCost": "Check account cohort and rolling-volume tier. Funding announcements and referral URLs establish no token entitlement.",
+    "next": "Request the canonical referral schedule and a participant export.",
+    "sources": [
+      "https://docs.entropy.io/about-entropy/referrals-and-fees/frontend-fees",
+      "https://pro.entropy.io/security"
+    ]
+  },
+  {
+    "id": "whales",
+    "name": "Whales Market",
+    "kind": "market-data",
+    "stage": "premarket-venue",
+    "network": "Per listing / delivery chain",
+    "tokenStatus": "market-specific",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "A premarket listing specifies the delivery asset and settlement conditions. A seller may default and forfeit collateral.",
+    "eligibilityAndCost": "Quote unit, bid/ask side, depth, collateral, expiry and delivery conditions change the meaning of a price. No Variational order book verified here.",
+    "next": "Request read access and redistribution terms for listing IDs, bids, fills and available size.",
+    "sources": [
+      "https://docs.whales.market/",
+      "https://docs.whales.market/pre-market/settlement-rules"
+    ]
+  },
+  {
+    "id": "fomo",
+    "name": "Fomo",
+    "kind": "integration",
+    "stage": "referral-program",
+    "network": "Multichain / account",
+    "tokenStatus": "no-token-evidence",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "The program attributes qualifying trading fees to the user who referred an account before its first trade.",
+    "eligibilityAndCost": "Referral recipients and payments follow Fomo’s terms. A program listing confers no partner status.",
+    "next": "Ask whether affiliates can export their own attributed fees and payouts.",
+    "sources": [
+      "https://help.fomo.family/en/articles/15171268-how-referral-codes-and-fee-discounts-work"
+    ]
+  },
+  {
+    "id": "zora",
+    "name": "Zora Coins",
+    "kind": "integration",
+    "stage": "per-swap-program",
+    "network": "EVM / version-specific",
+    "tokenStatus": "market-specific",
+    "checked": "2026-11-24",
+    "recheckBy": "2026-11-27",
+    "observation": "Zora documents trade referral attribution per swap. Platform referral is assigned at coin creation.",
+    "eligibilityAndCost": "Version and fee basis matter. Documented payout rules need a deployment-specific receipt to prove an integration.",
+    "next": "Request or locate a versioned swap fixture before publishing an adapter.",
+    "sources": [
+      "https://docs.zora.co/coins/contracts/earning-referral-rewards"
+    ]
+  }
+]
