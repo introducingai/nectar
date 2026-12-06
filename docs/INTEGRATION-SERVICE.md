@@ -25,3 +25,5 @@ Hosted launch gate: checkpoint/reorg recovery, idempotent ingestion, tenant isol
 ## Next customer action
 
 Ask one routing developer for their chain, market/program version, current integration path and required report. Return a written scope and acceptance example. The existing CARRIER-PILOT.md remains the reproducibility runbook; this document does not authorize sending outreach.
+
+Visitors can [request an integration on the Board](https://nectar-board.z3c4.chatgpt.site/#request-integration). The [first payout pilot](PAYOUT-PILOT.md) includes the sample, partner invitation and reproduction criteria.

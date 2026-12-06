@@ -185,22 +185,25 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 }
 </style>
 <style>@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}} :focus-visible{outline:3px solid #43305c;outline-offset:4px}</style><style>#live input{display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0 20px;border-radius:12px;border:1px solid #84728c;font:inherit}#live-results{overflow-wrap:anywhere}</style><link rel="stylesheet" href="./craft.css">
+<link rel="stylesheet" href="./pilot-board.css">
+<script type="module" src="./pilot-review.mjs"></script>
+<script type="module" src="./pilot-intake.mjs"></script>
 </head>
 <body>
 <a class="skip-link" href="#board">Skip to markets</a>
 <div class="wrap">
 
-<div class="brandbar"><a class="brand" href="#" aria-label="Nectar home"><span class="brand-mark" aria-hidden="true"></span>nectar</a><nav aria-label="Main navigation"><a href="#board">Markets</a><a href="#try">Calculator</a><a href="#code">For builders</a></nav><label class="theme-control"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 1 0 12z"/></svg><span class="sr-only">Color theme</span><select id="theme-choice" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<div class="brandbar"><a class="brand" href="#" aria-label="Nectar home"><span class="brand-mark" aria-hidden="true"></span>nectar</a><nav aria-label="Main navigation"><a href="#board">Markets</a><a href="#integrations">Integrations</a><a href="./lounge.html">Lounge</a><a href="#try">Calculator</a><a href="#code">For builders</a></nav><label class="theme-control"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 1 0 12z"/></svg><span class="sr-only">Color theme</span><select id="theme-choice" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
 <header class="hero">
   <div class="stack">
-    <p class="eyebrow">A little incentive. A better route.</p>
-    <h1>Markets post what they pay for flow.</h1>
-    <p class="lead">Nectar is one function any bot, wallet or agent can call to read what a market pays for a trade it brings, before it sends the trade.</p>
+    <p class="eyebrow">For wallets and trading terminals</p>
+    <h1>Did the fees you earned reach your account?</h1>
+    <p class="lead">Nectar helps you trace the trades you bring to a market, compare program credits with payments, and find the settlements that need a closer look.</p>
     <div class="row">
-      <a class="btn clay soft butter" href="#board">See the board<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
-      <a class="btn clay soft" href="#try">Try the numbers</a>
+      <a class="btn clay soft butter" href="./payout-check.html">Try the payout checker</a>
+      <a class="btn clay soft" href="#request-integration">Request a pilot</a>
     </div>
-    <p class="sub">Research prototype · deployed testnet curve with optional live reads. No trading or signing on this page.</p>
+    <p class="sub">Run the sample in your browser or use two local statements. <a href="./index.html#integrations">Explore program terms</a>.</p>
   </div>
   <div class="garden" aria-hidden="true">
     <div class="blob two clay mint"></div>
@@ -222,6 +225,35 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 
 
 
+<section id="integrations" aria-labelledby="pilot-heading">
+  <div class="pilot-heading"><div><h2 id="pilot-heading">Integration directory</h2>
+    <p>Compare who earns the fee, how a trade is attributed and what counts as evidence of payment.</p></div>
+    <a href="#request-integration">Request an integration</a></div>
+  <div class="pilot-grid"><!-- pilot-offers --></div>
+  <a href="./integration-offers.json">Download program terms as JSON</a>
+  <article class="pilot-report">
+    <h3>Example payout report</h3>
+    <p>Fictional builder statement in demo USDC. Two credits settled together. A second batch has a partial receipt.</p>
+    <dl class="pilot-totals"><!-- pilot-report --></dl>
+    <a href="./example-payout-report.json">Inspect the entries and settlement references</a> · <a href="./payout-check.html">Run the example</a>
+  </article>
+  <div class="pilot-intake" id="request-integration"><h3>Request an integration</h3>
+    <p>For a wallet or terminal with one completed settlement period. Tell us which program you use and which records you can access. We’ll assess feasibility and quote a fixed setup before work begins. You receive a reproducible statement and a list of unmatched entries.</p>
+    <form id="integration-form" action="/api/integration-requests" method="post">
+      <fieldset><legend class="sr-only">Integration request details</legend>
+      <label>Your project<input name="project" required maxlength="100" autocomplete="organization"></label>
+      <label>Program or market<input name="program" required maxlength="150" placeholder="e.g. QFEX Builders"></label>
+      <label>Reply email or public handle<input name="contact" required maxlength="200"></label>
+      <label>What would you like to reconcile?<textarea name="question" required maxlength="800" rows="3"></textarea></label>
+      <label hidden>Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p>Only Nectar’s team can read submissions. Include program details only. Keep account exports and credentials private.</p>
+      <button class="btn clay soft butter" type="submit">Send request</button></fieldset>
+      <p id="intake-status" role="status" aria-live="polite"></p>
+    </form><noscript>Enable JavaScript to submit this form.</noscript>
+
+  </div>
+</section>
+
 <section id="start" class="start-guide" aria-labelledby="start-title">
   <div class="guide-intro"><p class="eyebrow">Start here</p><h2 id="start-title">Find your route.</h2><p class="sub">Markets offer a bounty for bringing them a trade. Nectar makes those terms readable before you route.</p></div>
   <div class="guide-grid">
@@ -234,7 +266,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
       <a class="guide-link" href="#code">Read the interface <span aria-hidden="true">→</span></a>
     </article>
   </div>
-  <p class="guide-footnote">This board is a read-only research prototype. It does not execute trades or connect a wallet. Agent integration happens in your own code.</p>
+  <p class="guide-footnote">Market inspection here is read-only. The pilot form sends only the fields you enter. Agents can read the directory as JSON.</p>
 </section>
 
 <section id="board">
@@ -472,3 +504,4 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 <script type="module" src="guarded-ui.mjs"></script>
 </body>
 </html>
+

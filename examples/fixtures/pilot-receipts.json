@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "program": "qfex-builders-demo",
+  "beneficiary": "demo-builder",
+  "period": "example settlement cycle",
+  "asset": "demo-usdc",
+  "decimals": 6,
+  "kind": "receipts",
+  "source": "Fictional receiving ledger",
+  "rows": [
+    {
+      "id": "payment-1",
+      "settlement": "batch-a",
+      "amountRaw": "4500000"
+    },
+    {
+      "id": "payment-2",
+      "settlement": "batch-b",
+      "amountRaw": "1500000"
+    }
+  ]
+}
