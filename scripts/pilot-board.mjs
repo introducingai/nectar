@@ -31,7 +31,13 @@ export function buildPilotBoard() {
       '<p class="pilot-meta">'+escape(offer.network)+' · Reviewed '+escape(offer.checked)+(offer.recheckBy?' · <span data-review-by="'+escape(offer.recheckBy)+'">Recheck by '+escape(offer.recheckBy)+' UTC</span>':'')+'</p>'+
       '<p class="pilot-links">'+links+'</p></details>';
   }).join('\n');
-  const report = reconcileSettlements(read('examples/fixtures/pilot-credits.json'),read('examples/fixtures/pilot-receipts.json'));
+  const samples = ['credits','receipts'].map(kind => read('examples/fixtures/pilot-'+kind+'.json'));
+  const report = reconcileSettlements(...samples);
+  const engine = readFileSync('sdk/research/settlement.mjs','utf8').replace('export function reconcileSettlements','function reconcileSettlements');
+  const checker = readFileSync('templates/payout-check.html','utf8')
+    .replace('/* NECTAR_ENGINE */', () => engine)
+    .replace('/* NECTAR_SAMPLES */', () => JSON.stringify(samples));
+  writeFileSync('dist/payout-check.html',checker);
   writeFileSync('dist/example-payout-report.json',JSON.stringify(report,null,2)+'\n');
   const formatAmount = raw => {
     const scale = 10n**BigInt(report.decimals), amount=BigInt(raw);

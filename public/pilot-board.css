@@ -29,3 +29,5 @@
 #integration-form button {justify-self:start}
 #intake-status {overflow-wrap:anywhere}
 @media(max-width:650px){#integration-form fieldset{grid-template-columns:1fr}}
+.brandbar nav{flex-wrap:wrap;row-gap:0}
+@media(max-width:520px){.hero .row{flex-wrap:wrap}.hero .row .btn{min-height:46px}.brandbar nav{column-gap:1rem}}

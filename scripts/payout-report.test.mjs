@@ -45,3 +45,8 @@ test('preserves large raw units, reversals and empty statements', () => {
   assert.equal(result.receivedRaw,'9007199254740993122');
   assert.equal(result.status,'matched');
 });
+test('unlinked evidence exports only normalized fields and preserves the source side', () => {
+  const credits=fixture('credits'), receipts=fixture('receipts');
+  credits.rows=[{id:'credit-1',settlement:null,amountRaw:'5',kind:'receipts',privateNote:'omit me'}];
+  assert.deepEqual(reconcileSettlements(credits,receipts).unlinked,[{kind:'credits',id:'credit-1',settlement:null,amountRaw:'5'}]);
+});

@@ -39,7 +39,7 @@ export function reconcileSettlements(credits, receipts) {
       const amount = BigInt(row.amountRaw);
       totals[statement.kind] += amount;
       if (row.settlement === null) {
-        unlinked.push({kind:statement.kind, ...row});
+        unlinked.push({kind:statement.kind, id:row.id, settlement:null, amountRaw:row.amountRaw});
         continue;
       }
       if (!groups.has(row.settlement)) groups.set(row.settlement, {credits:[], receipts:[]});

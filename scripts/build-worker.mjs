@@ -10,7 +10,7 @@ export function buildWorker() {
       return entry.isDirectory() ? files(path) : [path.slice('public/'.length)];
     });
   }
-  const paths = [...files('public'), 'integration-offers.json','example-payout-report.json'];
+  const paths = [...files('public'), 'integration-offers.json','example-payout-report.json','payout-check.html'];
   const assets = Object.fromEntries(paths.map(path=>{
     const type = types[extname(path)];
     if (!type) throw Error('Declare content type for Board asset '+path);
