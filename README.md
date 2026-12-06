@@ -4,6 +4,8 @@ See [independent review](docs/REVIEW-2026-11-13.md) for findings, primary-source
 
 [Integration directory and pilot requests](https://nectar-board.z3c4.chatgpt.site/#integrations). Run `npm run check`, `npm test` and `npm run build` to validate the Board. The public pages serve without database queries. Only pilot intake writes to the private inbox.
 
+Operators can [sign and verify exported payout reports offline with ML-DSA-65](docs/PAYOUT-SIGNATURES.md).
+
 # Nectar
 
 Posted carrier bounties for onchain markets. A market that implements `INectar`
