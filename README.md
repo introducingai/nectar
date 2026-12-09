@@ -15,7 +15,9 @@ given market the trader's price is the same with or without a carrier. That
 says nothing about the market's total fee: the v4 hook charges its fee on top
 of the pool's LP fee.
 
-Status: v0.3 reference code. Unaudited. Not deployed anywhere.
+Status: unaudited reference implementation with recorded Robinhood Chain testnet buy/sell/credit/claim evidence on a dedicated test PoolManager. See [testnet evidence](docs/TESTNET-MILESTONE-2026-11-15.md); this is not production readiness or a canonical venue integration.
+
+Current priorities and implementation status: [delivery plan](docs/ROADMAP.md) and [go-to-market plan](docs/GO-TO-MARKET.md). The SDK, guarded simulations, carrier demo, offer directory, local payout checker, ML-DSA-65 report signatures, and testnet Playground are unified on this branch. Remaining pilot gates: real-wallet acceptance in [PLAYGROUND-ACCEPTANCE.md](docs/PLAYGROUND-ACCEPTANCE.md) and a first independent builder/carrier report ([CARRIER-PILOT.md](docs/CARRIER-PILOT.md) / [PAYOUT-PILOT.md](docs/PAYOUT-PILOT.md)). Candidate venues and carrier targets are tracked in [INTEGRATIONS-AND-MARKETS.md](docs/INTEGRATIONS-AND-MARKETS.md).
 
 ## Layout
 
@@ -30,7 +32,12 @@ Status: v0.3 reference code. Unaudited. Not deployed anywhere.
 | `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
 | `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
 | `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
-| `test/` | 50 tests: unit, fuzz, invariants, v4 hook |
+| `test/` | Contract unit, fuzz, invariant, v4 hook and guarded-adapter tests |
+| `sdk/` | Carrier reads, credit scans, guarded simulations, offer directory, payout settlement and ML-DSA-65 signing |
+| `public/` | Board, testnet Playground (`playground.html`), Lounge (`lounge.html`), read-only live/guarded panels |
+| `server/` | Pilot integration intake Worker (`handleIntake`) with daily caps and idempotent request IDs |
+| `docs/ROADMAP.md` | Current status, acceptance gates and extension boundaries |
+| `docs/INTEGRATIONS-AND-MARKETS.md` | Verified candidate markets, builder-code venues, v4 hooks and carrier outreach targets |
 
 ## Market ids
 
