@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "program": "qfex-builders-demo",
+  "beneficiary": "demo-builder",
+  "period": "example settlement cycle",
+  "asset": "demo-usdc",
+  "decimals": 6,
+  "kind": "credits",
+  "source": "Fictional builder credit statement",
+  "rows": [
+    {
+      "id": "credit-1",
+      "settlement": "batch-a",
+      "amountRaw": "2500000"
+    },
+    {
+      "id": "credit-2",
+      "settlement": "batch-a",
+      "amountRaw": "2000000"
+    },
+    {
+      "id": "credit-3",
+      "settlement": "batch-b",
+      "amountRaw": "3000000"
+    }
+  ]
+}

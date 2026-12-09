@@ -1,4 +1,6 @@
-# Nectar Standard PRD
+# Nectar Standard PRD — historical draft
+
+> Status update, 20 November 2026: this is the original 12 November design record, not the current delivery status or ABI. See [current scope and delivery plan](ROADMAP.md), [current interface](../src/INectar.sol), [review corrections](REVIEW-RESPONSE-2026-11-13.md) and [testnet evidence](TESTNET-MILESTONE-2026-11-15.md). The hook, SDK, board and testnet execution have advanced beyond the milestones below. Original deployment/test counts, market research and chain-choice questions are historical. Budgeted campaigns are a separate optional extension; native notice guarantees do not extend to budget exhaustion. The original wash-trading and cross-frontend price claims are not universal guarantees.
 
 Nov 12, 2026 · @Zeca
 

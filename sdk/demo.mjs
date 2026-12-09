@@ -18,7 +18,7 @@ export async function runCarrierDemo(rpc,{trader,carrier}) {
   return rpc(method,params);
  };
  const snapshot=await hookSnapshot(pinned,carrier);
- if(!snapshot.balanced)throw Error('Hook accounting mismatch');
+ if(!snapshot.solvent)throw Error('Hook accounting mismatch');
  const [nativeBalance,tokenResult]=await Promise.all([pinned('eth_getBalance',[trader,block]),pinned('eth_call',[{to:TEST_TOKEN,data:'0x70a08231'+word(trader)},block])]);
  const balances={nativeWei:BigInt(nativeBalance),testRaw:decode(tokenResult,1)[0]};
  let gasPriceWei=null;
@@ -39,7 +39,8 @@ export async function runCarrierDemo(rpc,{trader,carrier}) {
  }
  return {schema:'nectar-carrier-demo/v2',mode:'READ ONLY — no transaction sent',chainId:'46630',block:BigInt(block).toString(),trader,carrier,
   status:checks.every(c=>c.status==='pass')?'pass':'incomplete',
-  accounting:{status:'pass',held:snapshot.held,creator:snapshot.creator,carrier:snapshot.outstanding,claimable:snapshot.owed},
+  accounting:{status:'pass',exactMatch:snapshot.balanced,surplus:snapshot.surplus,held:snapshot.held,creator:snapshot.creator,carrier:snapshot.outstanding,claimable:snapshot.owed},
   balances,terms:{buyPips:snapshot.terms[0],sellPips:snapshot.terms[1],noticeSeconds:snapshot.terms[2],buyPercent:Number(snapshot.terms[0])/10000,sellPercent:Number(snapshot.terms[1])/10000},pending:snapshot.pending,checks,
   scope:'Fixed-size buy and sell simulations on the isolated test pool. No live execution or payout is proved by this report; fees included, gas excluded.'};
 }
+
