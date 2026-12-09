@@ -4,7 +4,7 @@ import {guardedQuote,ADAPTER,SELL_ADAPTER,TEST_TOKEN} from '../public/guarded.mj
 import {HOOK,MANAGER} from '../public/live.mjs';
 const enc=(...v)=>'0x'+v.map(x=>BigInt(x).toString(16).padStart(64,'0')).join('');
 const trader='0x'+'1'.repeat(40),carrier='0x'+'2'.repeat(40);
-function fixture({wrongPool=false,mismatch=false,revert=false,allowance=1000000000000n,balance=9603839659742n}={}){
+function fixture({wrongPool=false,mismatch=false,surplus=false,revert=false,allowance=1000000000000n,balance=9603839659742n}={}){
  const buys=[];
  const rpc=async(m,p)=>{
   assert.ok(['eth_chainId','eth_blockNumber','eth_getCode','eth_getBlockByNumber','eth_getBalance','eth_call'].includes(m),'read-only methods');
@@ -13,7 +13,7 @@ function fixture({wrongPool=false,mismatch=false,revert=false,allowance=10000000
   assert.ok(p[0]==='0x123'||p[1]==='0x123','pinned block');
   if(m==='eth_getCode')return '0x1234';
   if(m==='eth_getBlockByNumber')return {timestamp:'0x'+Math.floor(Date.now()/1000).toString(16)};
-  if(m==='eth_getBalance')return mismatch?'0x2':'0x1';
+  if(m==='eth_getBalance')return mismatch?'0x0':surplus?'0x2':'0x1';
   const sel=p[0].data.slice(2,10);
   if(p[0].to===TEST_TOKEN)return sel==='70a08231'?enc(balance):enc(allowance);
   if(p[0].to===ADAPTER||p[0].to===SELL_ADAPTER){
@@ -35,3 +35,5 @@ test('sell simulation uses token input, zero ETH value and protected native mini
 test('consumed sell approval returns actionable state without simulating or sending',async()=>{const f=fixture({allowance:0n});const q=await guardedQuote(f.rpc,{trader,carrier,side:'sell'});assert.equal(q.status,'approval-required');assert.equal(q.requiredAllowance,1000000000000n);assert.equal(f.buys.length,0);});
 test('sell rejects insufficient balance and invalid side',async()=>{await assert.rejects(guardedQuote(fixture({balance:0n}).rpc,{trader,carrier,side:'sell'}),/Insufficient/);await assert.rejects(guardedQuote(fixture().rpc,{trader,carrier,side:'other'}),/Invalid side/);});
 test('SDK exposes the same guarded simulation as the board',async()=>{const {quoteGuardedTestnet}=await import('../sdk/guarded-testnet.mjs');assert.equal(quoteGuardedTestnet,guardedQuote);});
+
+test('one wei surplus still permits protected simulation',async()=>{const q=await guardedQuote(fixture({surplus:true}).rpc,{trader,carrier});assert.equal(q.status,'simulated');});

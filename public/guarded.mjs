@@ -10,14 +10,14 @@ export async function guardedQuote(rpc,{trader,carrier,slippageBps=50,side='buy'
  if(BigInt(trader)===0n||BigInt(carrier)===0n)throw Error('Use nonzero trader and carrier addresses.');
  if(!Number.isInteger(slippageBps)||slippageBps<0||slippageBps>500)throw Error('Slippage must be 0–500 basis points.');
  const snap=await hookSnapshot(rpc,carrier),block='0x'+BigInt(snap.block).toString(16);
- if(!snap.balanced)throw Error('Hook accounting mismatch.');
+ if(!snap.solvent)throw Error('Hook accounting mismatch.');
  if(await rpc('eth_getCode',[adapter,block])==='0x')throw Error('No guarded adapter deployed.');
  const read=(data,n)=>rpc('eth_call',[{to:adapter,data},block]).then(x=>decode(x,n));
  const [manager,key,header]=await Promise.all([read('0x481c6a75',1),read('0x182148ef',5),rpc('eth_getBlockByNumber',[block,false])]);
  const expected=[0n,BigInt(TEST_TOKEN),3000n,60n,BigInt(HOOK)];
  if(manager[0]!==BigInt(MANAGER)||key.some((v,i)=>v!==expected[i]))throw Error('Adapter pool or manager mismatch.');
  const deadline=BigInt(header.timestamp)+300n,amount=side==='sell'?1000000000000n:10000000000000n;
- const base={side,adapter,block:snap.block,amount,deadline,slippageBps,pending:snap.pending,mode:'SIMULATION ONLY — no transaction sent'};
+ const base={trader:trader.toLowerCase(),carrier:carrier.toLowerCase(),chainId:'0xb626',quotedAt:Date.now(),side,adapter,block:snap.block,amount,deadline,slippageBps,pending:snap.pending,mode:'SIMULATION ONLY — no transaction sent'};
  if(side==='sell'){
   const tokenRead=data=>rpc('eth_call',[{to:TEST_TOKEN,data},block]).then(x=>decode(x,1)[0]);
   const [balance,allowance]=await Promise.all([tokenRead('0x70a08231'+word(trader)),tokenRead('0xdd62ed3e'+word(trader)+word(adapter))]);

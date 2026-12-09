@@ -48,3 +48,4 @@ test('v4 exposes accounting mismatch',async()=>{assert.equal((await hookSnapshot
 test('v4 refuses wrong manager, missing code and stale data',async()=>{
  for(const options of [{manager:1n},{missing:true},{age:600}])await assert.rejects(hookSnapshot(hookRpc(options),'0x'+'1'.repeat(40)));
 });
+test('unsolicited ETH remains solvent and is exposed as surplus',async()=>{const s=await hookSnapshot(hookRpc({held:84649680144n}),'0x'+'1'.repeat(40));assert.equal(s.balanced,false);assert.equal(s.solvent,true);assert.equal(s.surplus,1n);assert.equal(s.deficit,0n);});
