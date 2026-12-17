@@ -10,7 +10,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {SwapParams, ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
@@ -435,5 +435,26 @@ contract NectarHookTest is Test, Deployers {
     function test_refusesAQuoteWithNoCode() public {
         vm.expectRevert(NectarHook.BadQuote.selector);
         new NectarHook(manager, 10_000, address(0), Currency.wrap(makeAddr("not a token")));
+    }
+
+    function test_unusedCallbacksRevert() public {
+        ModifyLiquidityParams memory m;
+        BalanceDelta z;
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.beforeInitialize(address(0), poolA, 0);
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.beforeAddLiquidity(address(0), poolA, m, "");
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.afterAddLiquidity(address(0), poolA, m, z, z, "");
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.beforeRemoveLiquidity(address(0), poolA, m, "");
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.afterRemoveLiquidity(address(0), poolA, m, z, z, "");
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.beforeDonate(address(0), poolA, 0, 0, "");
+        vm.expectRevert(NectarHook.HookNotImplemented.selector);
+        hook.afterDonate(address(0), poolA, 0, 0, "");
+        vm.expectRevert(NectarHook.NotManager.selector);
+        hook.afterInitialize(address(0), poolA, 0, 0);
     }
 }

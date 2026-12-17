@@ -375,7 +375,7 @@ footer{padding:26px 0 60px;color:var(--color-text-secondary);font-size:var(--ste
 </section>
 
 <details class="disclosure" id="built"><summary><span><strong>Implementation notes</strong><small>Contracts, test evidence and deployment history</small></span><span class="disclosure-plus" aria-hidden="true"></span></summary><div class="disclosure-body">
-  <p class="sub" style="margin-top:14px">Contract fixes in <a href="https://github.com/introducingai/nectar/pull/1">PR #1</a> reported 50 tests; <a href="https://github.com/introducingai/nectar/actions/runs/43504445929">GitHub CI passed</a> at commit 61ece9f. The suite now has 74 tests. This is repository evidence, not a deployment or audit.</p>
+  <p class="sub" style="margin-top:14px">Contract fixes in <a href="https://github.com/introducingai/nectar/pull/1">PR #1</a> reported 50 tests; <a href="https://github.com/introducingai/nectar/actions/runs/43504445929">GitHub CI passed</a> at commit 61ece9f. The suite now has 96 tests. This is repository evidence, not a deployment or audit.</p>
   <div class="built">
     <div class="piece clay mint wide"><span class="tag">Built</span><h3>Interface v0.1</h3><p>Every read now takes a market id, so one contract can hold many markets. One unit remains after a claim to preserve a non-zero storage slot. One call collects from many markets.</p></div>
     <div class="piece clay blue wide"><span class="tag">Built</span><h3>Uniswap v4 hook</h3><p>One hook, any number of pools, each with its own terms. Native-ETH pools only. The hook adds a fee alongside the pool LP fee; its bounty is shared from that hook fee. Existing v3/WETH pools need another integration.</p></div>

@@ -42,9 +42,13 @@ contract V4Rehearsal is Script {
     PoolKey public key;
 
     function run() external {
+        rehearse(vm.envAddress("OWNER"), vm.envAddress("CARRIER"));
+    }
+
+    /// Same as run(), with the addresses passed in rather than read from the
+    /// environment (tests use this so parallel runs don't share env vars).
+    function rehearse(address owner, address carrier) public {
         require(block.chainid == 46630 || block.chainid == 31337, "test chains only");
-        address owner = vm.envAddress("OWNER");
-        address carrier = vm.envAddress("CARRIER");
         require(owner != address(0) && carrier != address(0) && owner != carrier, "distinct owner and carrier required");
         require(owner.balance >= 0.001 ether, "need 0.001 test ETH plus gas");
 
