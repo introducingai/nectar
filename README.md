@@ -28,12 +28,14 @@ Nothing is on mainnet.
 | `src/NectarClaimer.sol` | Collects from many Nectar contracts in one call |
 | `src/NectarRouter8021.sol` | Turns an ERC-8021 builder code into a Nectar carrier |
 | `src/lib/Suffix8021.sol` | Reads an ERC-8021 schema 0 suffix from calldata |
-| `src/v4/NectarHook.sol` | Uniswap v4 hook: one hook, many pools, carrier in hookData. ETH-quoted pools only |
+| `src/v4/NectarHook.sol` | Uniswap v4 hook: one hook, many pools, carrier in hookData. Each deployment quotes in native ETH or one standard ERC-20 such as WETH |
 | `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
-| `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
+| `src/examples/AttestedCodeRegistry.sol` | Builder-code registry where a code needs the attester's signature; for production |
+| `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets only (anyone can squat a code) |
 | `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
 | `src/v4/NectarGuardedBuy.sol`, `NectarGuardedSell.sol` | Fixed-pool testnet adapters with minimum output and deadline |
-| `test/` | 74 tests (122 runs: the guarded suites re-run the hook suite): unit, fuzz, invariants, v4 hook |
+| `test/` | 96 tests (166 runs: the guarded suites re-run the hook suite, the WETH suite runs with WETH on each side): unit, fuzz, invariants, v4 hook |
+| `docs/AUDIT-PACKAGE.md` | Scope, threat model, invariants and known issues for an independent audit |
 
 ## Market ids
 
@@ -88,18 +90,36 @@ nobody can take a token's pool before its owner does. With no launcher
 creator. `script/Deploy.s.sol` refuses an open hook off testnets unless
 `ALLOW_OPEN_POOLS=true`.
 
+Each hook deployment has one quote asset, set at construction: native ETH, or
+a standard ERC-20 such as the chain's WETH (`HOOK_QUOTE`). Every pool must hold
+the quote on one side, and fees and bounties are paid in it. Pools with a
+dynamic LP fee are refused. Fee-on-transfer and rebasing quote tokens are not
+supported. To serve both ETH and WETH pools, deploy two hooks.
+
+## Builder codes in production
+
+`NectarRouter8021` pays whoever a code registry names for a builder code. Use
+`AttestedCodeRegistry` (or another registry whose codes are verified) on any
+real chain: a code registers only with the attester's signature, and only its
+holder can change where it pays. `SimpleCodeRegistry` is first-come and is for
+testnets only; `script/Deploy.s.sol` refuses it elsewhere. Set `CODE_REGISTRY`
+to an existing registry, or `CODE_ATTESTER` (and optionally
+`CODE_REGISTRY_ADMIN`) to deploy an attested one.
+
 ## Deploy
 
 ```
 # Robinhood Chain testnet, chain id 46630
 POOL_MANAGER=0x8366a39cc670b4001a1121b8f6a443a643e40951 \
 HOOK_LAUNCHER=0xYourLauncher \
+HOOK_QUOTE=0xWETHOnThisChain \
 forge script script/Deploy.s.sol \
   --rpc-url https://rpc.testnet.chain.robinhood.com \
   --private-key $KEY --broadcast
 ```
 
-Leave `POOL_MANAGER` unset to skip the hook. Confirm the PoolManager address
+Leave `POOL_MANAGER` unset to skip the hook, and `HOOK_QUOTE` unset for a
+native-ETH hook. Confirm the PoolManager address
 for your chain before use; the one above is Uniswap's listed mainnet address,
 and code exists at it on testnet, but that was not verified further.
 
