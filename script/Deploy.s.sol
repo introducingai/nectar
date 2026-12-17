@@ -19,6 +19,8 @@ import {NectarHook} from "../src/v4/NectarHook.sol";
 ///   POOL_MANAGER    optional  Uniswap v4 PoolManager; the hook is skipped if unset
 ///   LOCAL_MANAGER   optional  "true" deploys a fresh PoolManager first (local chains only)
 ///   HOOK_FEE_PIPS   optional  hook fee, default 10000 (1%)
+///   HOOK_LAUNCHER   required off testnets  the only address allowed to create pools
+///   ALLOW_OPEN_POOLS optional "true" deploys an open hook (no launcher) off testnets
 ///
 ///   forge script script/Deploy.s.sol --rpc-url $RPC --private-key $KEY --broadcast
 contract Deploy is Script {
@@ -33,6 +35,15 @@ contract Deploy is Script {
         require(hookFeeIn > 0 && hookFeeIn <= 100_000, "HOOK_FEE_PIPS must be 1..100000");
         uint24 hookFee = uint24(hookFeeIn);
         require(manager == address(0) || manager.code.length > 0, "POOL_MANAGER has no code on this chain");
+        address launcher = vm.envOr("HOOK_LAUNCHER", address(0));
+        bool testChain = block.chainid == 46630 || block.chainid == 31337;
+        bool localManager = vm.envOr("LOCAL_MANAGER", false);
+        require(!localManager || testChain, "LOCAL_MANAGER is for test chains only");
+        require(
+            (manager == address(0) && !localManager) || launcher != address(0) || testChain
+                || vm.envOr("ALLOW_OPEN_POOLS", false),
+            "set HOOK_LAUNCHER: an open hook lets anyone take a token's pool first"
+        );
 
         vm.startBroadcast();
         (, address deployer,) = vm.readCallers();
@@ -44,13 +55,13 @@ contract Deploy is Script {
             "Nectar Test Flower", "FLWR", deployer, 10_000, 1 ether, INectar.Terms(2_500, 500, 7 days)
         );
 
-        if (manager == address(0) && vm.envOr("LOCAL_MANAGER", false)) {
+        if (manager == address(0) && localManager) {
             manager = address(new PoolManager(deployer));
         }
 
         address hook;
         if (manager != address(0)) {
-            bytes memory init = abi.encodePacked(type(NectarHook).creationCode, abi.encode(manager, hookFee));
+            bytes memory init = abi.encodePacked(type(NectarHook).creationCode, abi.encode(manager, hookFee, launcher));
             (bytes32 salt, address predicted) = _mine(keccak256(init));
             (bool ok,) = CREATE2_DEPLOYER.call(abi.encodePacked(salt, init));
             require(ok && predicted.code.length > 0, "hook deploy failed");
@@ -65,6 +76,7 @@ contract Deploy is Script {
         console2.log("NectarCurve     ", address(curve));
         console2.log("PoolManager     ", manager);
         console2.log("NectarHook      ", hook);
+        console2.log("Hook launcher   ", launcher);
     }
 
     /// Find a salt whose CREATE2 address ends in exactly the hook's flag bits.

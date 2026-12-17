@@ -15,6 +15,12 @@ pragma solidity ^0.8.24;
 ///
 ///         The bounty MUST come out of the fee the market already charges.
 ///         A trade with no carrier MUST cost the trader exactly the same.
+///
+///         Units (v1): a market's bounty is paid in the same asset its
+///         notional is measured in. `nectarToken(market)` MUST be that quote
+///         asset, and the bounty is `notional * pips / 1e6` in its smallest
+///         unit, rounded down. Markets whose fee or payout is in another asset
+///         are out of scope for v1; no price conversion is defined.
 interface INectar {
     struct Terms {
         /// Bounty on a trade that buys the market's asset.

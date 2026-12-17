@@ -16,4 +16,4 @@ runs = 2000
 [invariant]
 runs = 200
 depth = 60
-fail_on_revert = false
+fail_on_revert = true

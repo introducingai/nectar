@@ -7,7 +7,7 @@ import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {CustomRevert} from "@uniswap/v4-core/src/libraries/CustomRevert.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
-import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
@@ -17,6 +17,8 @@ import {INectar} from "../src/INectar.sol";
 import {NectarHook} from "../src/v4/NectarHook.sol";
 
 contract NectarHookTest is Test, Deployers {
+    using PoolIdLibrary for PoolKey;
+
     uint24 constant FEE = 10_000; // 1% hook fee
     address constant ETH = address(0);
     address carrier = makeAddr("carrier");
@@ -36,18 +38,25 @@ contract NectarHookTest is Test, Deployers {
         uint160 flags = Hooks.AFTER_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
             | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
         address at = address(flags ^ (0x4444 << 144));
-        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE), at);
+        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, address(0)), at);
         hook = NectarHook(payable(at));
 
-        PoolId a;
-        PoolId b;
-        (poolA, a) = initPoolAndAddLiquidityETH(CurrencyLibrary.ADDRESS_ZERO, tokenA, IHooks(at), 3000, SQRT_PRICE_1_1, 1 ether);
-        (poolB, b) = initPoolAndAddLiquidityETH(CurrencyLibrary.ADDRESS_ZERO, tokenB, IHooks(at), 3000, SQRT_PRICE_1_1, 1 ether);
-        idA = PoolId.unwrap(a);
-        idB = PoolId.unwrap(b);
+        poolA = _createPool(hook, tokenA, 3000, address(this));
+        poolB = _createPool(hook, tokenB, 3000, address(this));
+        idA = PoolId.unwrap(poolA.toId());
+        idB = PoolId.unwrap(poolB.toId());
 
         hook.postNectar(poolA, INectar.Terms(2_500, 500, 7 days));
         hook.postNectar(poolB, INectar.Terms(5_000, 0, 1 days));
+    }
+
+    function _createPool(NectarHook h, Currency token, uint24 lpFee, address creator)
+        internal
+        returns (PoolKey memory key)
+    {
+        key = PoolKey(CurrencyLibrary.ADDRESS_ZERO, token, lpFee, int24(lpFee / 50), IHooks(address(h)));
+        h.createPool(key, SQRT_PRICE_1_1, creator);
+        modifyLiquidityRouter.modifyLiquidity{value: 1 ether}(key, LIQUIDITY_PARAMS, ZERO_BYTES);
     }
 
     function _carried() internal view returns (bytes memory) {
@@ -149,16 +158,79 @@ contract NectarHookTest is Test, Deployers {
     }
 
     function test_poolWithoutNativeQuoteIsRefused() public {
+        vm.expectRevert(NectarHook.QuoteMustBeNative.selector);
+        hook.createPool(PoolKey(tokenA, tokenB, 3000, 60, IHooks(address(hook))), SQRT_PRICE_1_1, address(this));
+        // and the direct route is closed too
         vm.expectRevert(
             abi.encodeWithSelector(
                 CustomRevert.WrappedError.selector,
                 address(hook),
                 IHooks.afterInitialize.selector,
-                abi.encodeWithSelector(NectarHook.QuoteMustBeNative.selector),
+                abi.encodeWithSelector(NectarHook.InitializeThroughHook.selector),
                 abi.encodeWithSelector(Hooks.HookCallFailed.selector)
             )
         );
         initPool(tokenA, tokenB, IHooks(address(hook)), 3000, SQRT_PRICE_1_1);
+    }
+
+    // ------------------------------------------------- pool control (17 Dec audit)
+
+    /// Nobody can bypass createPool by calling the PoolManager directly.
+    function test_directInitialiseIsRefused() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CustomRevert.WrappedError.selector,
+                address(hook),
+                IHooks.afterInitialize.selector,
+                abi.encodeWithSelector(NectarHook.InitializeThroughHook.selector),
+                abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+            )
+        );
+        initPool(CurrencyLibrary.ADDRESS_ZERO, tokenA, IHooks(address(hook)), 500, SQRT_PRICE_1_1);
+    }
+
+    /// A router or factory names the owner; it never becomes the creator itself.
+    function test_createPoolNamesTheCreatorNotTheCaller() public {
+        address router = makeAddr("router");
+        address owner = makeAddr("owner");
+        PoolKey memory key = PoolKey(CurrencyLibrary.ADDRESS_ZERO, tokenA, 500, 10, IHooks(address(hook)));
+        vm.prank(router);
+        hook.createPool(key, SQRT_PRICE_1_1, owner);
+        assertEq(hook.creatorOf(key.toId()), owner);
+        vm.prank(router);
+        vm.expectRevert(NectarHook.NotCreator.selector);
+        hook.postNectar(key, INectar.Terms(1_000, 0, 0));
+        vm.prank(owner);
+        hook.postNectar(key, INectar.Terms(1_000, 0, 0));
+    }
+
+    function test_createPoolRefusesNoCreatorOrAnotherHook() public {
+        vm.expectRevert(NectarHook.NoCreator.selector);
+        hook.createPool(PoolKey(CurrencyLibrary.ADDRESS_ZERO, tokenA, 500, 10, IHooks(address(hook))), SQRT_PRICE_1_1, address(0));
+        vm.expectRevert(NectarHook.WrongHook.selector);
+        hook.createPool(PoolKey(CurrencyLibrary.ADDRESS_ZERO, tokenA, 500, 10, IHooks(address(0))), SQRT_PRICE_1_1, address(this));
+    }
+
+    /// With a launcher set, an outsider cannot take a token's pool first.
+    function test_launcherModeBlocksSquatters() public {
+        address launcher = makeAddr("launcher");
+        address squatter = makeAddr("squatter");
+        uint160 flags = Hooks.AFTER_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+            | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
+        address at = address(flags ^ (0x5555 << 144));
+        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, launcher), at);
+        NectarHook gated = NectarHook(payable(at));
+        PoolKey memory key = PoolKey(CurrencyLibrary.ADDRESS_ZERO, tokenA, 3000, 60, IHooks(at));
+
+        vm.prank(squatter);
+        vm.expectRevert(NectarHook.NotLauncher.selector);
+        gated.createPool(key, SQRT_PRICE_1_1, squatter);
+
+        address owner = makeAddr("owner");
+        vm.prank(launcher);
+        gated.createPool(key, SQRT_PRICE_1_1, owner);
+        assertEq(gated.creatorOf(key.toId()), owner);
+        assertEq(gated.launcher(), launcher);
     }
 
     function test_creatorCollects() public {
@@ -179,7 +251,7 @@ contract NectarHookTest is Test, Deployers {
     /// Factory stand-in: initialises a pool, then hands control to the owner.
     function test_initialiserHandsControlToTheIntendedOwner() public {
         address owner = makeAddr("owner");
-        // this test contract initialised poolA, so it plays the factory
+        // this test contract named itself creator of poolA, so it plays the factory
         assertEq(hook.creatorOf(PoolId.wrap(idA)), address(this));
 
         uint256 amt = 0.001 ether;
@@ -317,11 +389,11 @@ contract NectarHookTest is Test, Deployers {
 
     function test_constructorRefusesBadConfig() public {
         vm.expectRevert(NectarHook.FeeOutOfRange.selector);
-        new NectarHook(manager, 100_001);
+        new NectarHook(manager, 100_001, address(0));
         vm.expectRevert(NectarHook.FeeOutOfRange.selector);
-        new NectarHook(manager, 0);
+        new NectarHook(manager, 0, address(0));
         vm.expectRevert(NectarHook.NoManager.selector);
-        new NectarHook(IPoolManager(makeAddr("not a contract")), 10_000);
+        new NectarHook(IPoolManager(makeAddr("not a contract")), 10_000, address(0));
     }
 
     function testFuzz_solventUnderRandomSwaps(uint256 seed) public {

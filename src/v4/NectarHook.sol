@@ -37,11 +37,16 @@ import {NectarBase} from "../NectarBase.sol";
 ///             side (exact-output buy, exact-input sell). Partial fills are
 ///             fine here: the fee follows the executed amount.
 ///
-///         Control. Whoever calls PoolManager.initialize becomes the pool's
-///         creator. If that is a factory or router, it holds control until it
-///         calls `offerCreator` and the intended owner calls `acceptCreator`.
-///         Initialise only through an address that can make that call. Fees
-///         are kept per pool, so a handover carries the unclaimed balance.
+///         Control. Pools are created only through `createPool`, which names
+///         the creator explicitly; a direct PoolManager.initialize with this
+///         hook reverts. The deployer fixes a `launcher` at construction:
+///           - launcher set (production): only the launcher can create pools,
+///             so nobody can take the pool for a token before its owner does;
+///           - launcher zero (open mode, testnets): anyone can create a pool
+///             and the first to do so picks its price and creator.
+///         The creator can hand control on with `offerCreator` and
+///         `acceptCreator`. Fees are kept per pool, so a handover carries the
+///         unclaimed balance.
 ///
 ///         The carrier is named with `hookData = abi.encode(address carrier)`,
 ///         the encoding Zora's coin hook uses for its trade referrer. Any
@@ -60,6 +65,8 @@ contract NectarHook is NectarBase, IHooks {
     IPoolManager public immutable manager;
     /// Hook fee on every swap, in pips of the ETH notional. Added to the LP fee.
     uint24 public immutable feePips;
+    /// The only address that may create pools; address(0) lets anyone.
+    address public immutable launcher;
 
     /// Posts the pool's terms and collects its share of the hook fee.
     mapping(PoolId => address) public creatorOf;
@@ -81,6 +88,11 @@ contract NectarHook is NectarBase, IHooks {
     error FeeOutOfRange();
     error NoManager();
     error NotOffered();
+    error NotLauncher();
+    error NoCreator();
+    error WrongHook();
+    /// Pools must be created through `createPool`.
+    error InitializeThroughHook();
     /// A swap with ETH as the specified side did not fill completely.
     error PartialFill();
 
@@ -89,14 +101,34 @@ contract NectarHook is NectarBase, IHooks {
         _;
     }
 
-    constructor(IPoolManager manager_, uint24 feePips_) {
+    constructor(IPoolManager manager_, uint24 feePips_, address launcher_) {
         if (address(manager_).code.length == 0) revert NoManager();
         if (feePips_ == 0 || feePips_ > MAX_FEE_PIPS) revert FeeOutOfRange();
         manager = manager_;
         feePips = feePips_;
+        launcher = launcher_;
     }
 
     receive() external payable {}
+
+    // ------------------------------------------------------------------ pools
+
+    /// @notice Create a pool on this hook and name who controls it.
+    /// @dev    The only way to initialise a pool with this hook. With a launcher
+    ///         set, only the launcher may call. `creator` posts terms and
+    ///         collects the pool's share of the hook fee.
+    function createPool(PoolKey calldata key, uint160 sqrtPriceX96, address creator) external returns (int24 tick) {
+        if (launcher != address(0) && msg.sender != launcher) revert NotLauncher();
+        if (creator == address(0)) revert NoCreator();
+        if (address(key.hooks) != address(this)) revert WrongHook();
+        if (!key.currency0.isAddressZero()) revert QuoteMustBeNative();
+        // PoolManager skips a hook's callbacks when the hook itself is the
+        // caller, so afterInitialize does not run here. Checks live above.
+        tick = manager.initialize(key, sqrtPriceX96);
+        PoolId id = key.toId();
+        creatorOf[id] = creator;
+        emit CreatorSet(id, creator);
+    }
 
     // ----------------------------------------------------------------- nectar
 
@@ -160,16 +192,11 @@ contract NectarHook is NectarBase, IHooks {
 
     // ------------------------------------------------------------------ hooks
 
-    function afterInitialize(address sender, PoolKey calldata key, uint160, int24)
-        external
-        onlyManager
-        returns (bytes4)
-    {
-        if (!key.currency0.isAddressZero()) revert QuoteMustBeNative();
-        PoolId id = key.toId();
-        creatorOf[id] = sender;
-        emit CreatorSet(id, sender);
-        return IHooks.afterInitialize.selector;
+    /// Runs only when someone other than this hook initialises a pool with it
+    /// (PoolManager skips callbacks on the hook's own calls), so it always
+    /// refuses: pools must come through `createPool`.
+    function afterInitialize(address, PoolKey calldata, uint160, int24) external view onlyManager returns (bytes4) {
+        revert InitializeThroughHook();
     }
 
     /// ETH is the specified currency on an exact-input buy and an exact-output
