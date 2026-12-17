@@ -13,7 +13,11 @@ given market the trader's price is the same with or without a carrier. That
 says nothing about the market's total fee: the v4 hook charges its fee on top
 of the pool's LP fee.
 
-Status: v0.3 reference code. Unaudited. Not deployed anywhere.
+Status: v0.3 reference code. Not audited by an independent firm; a
+[self-review](docs/SECURITY-SELF-REVIEW-2026-12-17.md) is not a substitute. Deployed only to
+Robinhood Chain testnet (see [testnet milestone](docs/TESTNET-MILESTONE-2026-11-15.md));
+those deployments predate the pool-control change below and run the older hook code.
+Nothing is on mainnet.
 
 ## Layout
 
@@ -28,7 +32,8 @@ Status: v0.3 reference code. Unaudited. Not deployed anywhere.
 | `src/examples/NectarCurve.sol` | Minimal bonding curve that uses it (test fixture) |
 | `src/examples/SimpleCodeRegistry.sol` | First-come code registry for testnets |
 | `script/Deploy.s.sol` | Deploys the set; mines the hook's address |
-| `test/` | 50 tests: unit, fuzz, invariants, v4 hook |
+| `src/v4/NectarGuardedBuy.sol`, `NectarGuardedSell.sol` | Fixed-pool testnet adapters with minimum output and deadline |
+| `test/` | 74 tests (122 runs: the guarded suites re-run the hook suite): unit, fuzz, invariants, v4 hook |
 
 ## Market ids
 
@@ -68,11 +73,27 @@ Pips are millionths of the trade's notional in the quote asset: 2,500 = 0.25%.
 On a v4 pool that uses `NectarHook`, name the carrier with
 `hookData = abi.encode(carrier)`.
 
+## Creating a v4 pool
+
+Pools are created through the hook, which names the creator:
+
+```solidity
+hook.createPool(key, sqrtPriceX96, creator);
+```
+
+Calling `PoolManager.initialize` directly with the hook reverts. At deploy the
+hook takes a `launcher`: when set, only that address can create pools, so
+nobody can take a token's pool before its owner does. With no launcher
+(testnets) anyone can create a pool, and the first caller picks its price and
+creator. `script/Deploy.s.sol` refuses an open hook off testnets unless
+`ALLOW_OPEN_POOLS=true`.
+
 ## Deploy
 
 ```
 # Robinhood Chain testnet, chain id 46630
 POOL_MANAGER=0x8366a39cc670b4001a1121b8f6a443a643e40951 \
+HOOK_LAUNCHER=0xYourLauncher \
 forge script script/Deploy.s.sol \
   --rpc-url https://rpc.testnet.chain.robinhood.com \
   --private-key $KEY --broadcast
@@ -94,6 +115,7 @@ and code exists at it on testnet, but that was not verified further.
 - A launch boost steps down on its own with no extra fields.
 - A carrier's balance stays non-zero after a claim, which makes later credits cheaper.
 - On v4: a swap that names ETH fills completely or reverts; control of a pool is handed over in two steps.
+- On v4: pools only come through `createPool`; with a launcher set, nobody else can create one.
 - On v4: per-pool terms, exact-input and exact-output swaps both ways, one claim across pools.
 
 ## Run
