@@ -24,7 +24,7 @@ contract RehearsalToken is ERC20 {
 /// Dedicated CREATE2 factory: no dependency on a canonical deployer address.
 contract RehearsalHookFactory {
     function deploy(bytes32 salt, IPoolManager manager) external returns (NectarHook) {
-        return new NectarHook{salt: salt}(manager, 10_000, address(0));
+        return new NectarHook{salt: salt}(manager, 10_000, address(0), Currency.wrap(address(0)));
     }
 }
 
@@ -54,7 +54,7 @@ contract V4Rehearsal is Script {
         router = new PoolSwapTest(manager);
         liquidityRouter = new PoolModifyLiquidityTest(manager);
         RehearsalHookFactory factory = new RehearsalHookFactory();
-        bytes32 salt = mine(address(factory), keccak256(abi.encodePacked(type(NectarHook).creationCode, abi.encode(manager, uint24(10_000), address(0)))));
+        bytes32 salt = mine(address(factory), keccak256(abi.encodePacked(type(NectarHook).creationCode, abi.encode(manager, uint24(10_000), address(0), address(0)))));
         hook = factory.deploy(salt, manager);
         key = PoolKey(Currency.wrap(address(0)), Currency.wrap(address(token)), 3000, 60, IHooks(address(hook)));
         hook.createPool(key, uint160(1 << 96), owner);

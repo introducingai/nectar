@@ -13,6 +13,7 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
 import {INectar} from "../src/INectar.sol";
 import {NectarHook} from "../src/v4/NectarHook.sol";
 
@@ -38,7 +39,7 @@ contract NectarHookTest is Test, Deployers {
         uint160 flags = Hooks.AFTER_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
             | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
         address at = address(flags ^ (0x4444 << 144));
-        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, address(0)), at);
+        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, address(0), address(0)), at);
         hook = NectarHook(payable(at));
 
         poolA = _createPool(hook, tokenA, 3000, address(this));
@@ -158,7 +159,7 @@ contract NectarHookTest is Test, Deployers {
     }
 
     function test_poolWithoutNativeQuoteIsRefused() public {
-        vm.expectRevert(NectarHook.QuoteMustBeNative.selector);
+        vm.expectRevert(NectarHook.NoQuoteInPool.selector);
         hook.createPool(PoolKey(tokenA, tokenB, 3000, 60, IHooks(address(hook))), SQRT_PRICE_1_1, address(this));
         // and the direct route is closed too
         vm.expectRevert(
@@ -218,7 +219,7 @@ contract NectarHookTest is Test, Deployers {
         uint160 flags = Hooks.AFTER_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
             | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
         address at = address(flags ^ (0x5555 << 144));
-        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, launcher), at);
+        deployCodeTo("NectarHook.sol:NectarHook", abi.encode(manager, FEE, launcher, address(0)), at);
         NectarHook gated = NectarHook(payable(at));
         PoolKey memory key = PoolKey(CurrencyLibrary.ADDRESS_ZERO, tokenA, 3000, 60, IHooks(at));
 
@@ -389,11 +390,11 @@ contract NectarHookTest is Test, Deployers {
 
     function test_constructorRefusesBadConfig() public {
         vm.expectRevert(NectarHook.FeeOutOfRange.selector);
-        new NectarHook(manager, 100_001, address(0));
+        new NectarHook(manager, 100_001, address(0), Currency.wrap(address(0)));
         vm.expectRevert(NectarHook.FeeOutOfRange.selector);
-        new NectarHook(manager, 0, address(0));
+        new NectarHook(manager, 0, address(0), Currency.wrap(address(0)));
         vm.expectRevert(NectarHook.NoManager.selector);
-        new NectarHook(IPoolManager(makeAddr("not a contract")), 10_000, address(0));
+        new NectarHook(IPoolManager(makeAddr("not a contract")), 10_000, address(0), Currency.wrap(address(0)));
     }
 
     function testFuzz_solventUnderRandomSwaps(uint256 seed) public {
@@ -412,5 +413,27 @@ contract NectarHookTest is Test, Deployers {
             if ((seed >> 32) % 5 == 0) hook.claimNectar(ETH, carrier);
             _solvent();
         }
+    }
+
+    function test_refusesStrayEthButTakesTheManagersFee() public {
+        (bool ok,) = address(hook).call{value: 1}("");
+        assertFalse(ok, "stray ETH would be stuck");
+        vm.deal(address(manager), 1 ether);
+        vm.prank(address(manager));
+        (ok,) = address(hook).call{value: 1}("");
+        assertTrue(ok, "the manager pays native fees");
+    }
+
+    function test_refusesDynamicFeePools() public {
+        PoolKey memory dyn = PoolKey(
+            CurrencyLibrary.ADDRESS_ZERO, tokenA, LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(address(hook))
+        );
+        vm.expectRevert(NectarHook.DynamicFeeNotSupported.selector);
+        hook.createPool(dyn, SQRT_PRICE_1_1, address(this));
+    }
+
+    function test_refusesAQuoteWithNoCode() public {
+        vm.expectRevert(NectarHook.BadQuote.selector);
+        new NectarHook(manager, 10_000, address(0), Currency.wrap(makeAddr("not a token")));
     }
 }
